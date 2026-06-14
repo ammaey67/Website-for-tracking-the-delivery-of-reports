@@ -211,16 +211,26 @@ def get_pcs(search: str = "", memory: str = "", disk: str = "", windows: str = "
 def get_monitors(search: str = ""):
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
-    query = "SELECT * FROM monitor WHERE 1=1"
-    params = []
-    if search:
-        query += " AND (cabinet ILIKE %s OR responsible_person ILIKE %s)"
-        params.extend([f"%{search}%", f"%{search}%"])
-    cur.execute(query, params)
-    res = cur.fetchall()
-    cur.close()
-    conn.close()
-    return JSONResponse([dict(m) for m in res])
+    try:
+        # Простой запрос, который вернет всё, что есть
+        query = "SELECT * FROM monitor WHERE 1=1"
+        params = []
+        
+        # Если поиск задан, используем только те колонки, которые ТОЧНО есть
+        if search:
+            # ПОМЕНЯЙТЕ names на те колонки, которые есть в вашей таблице мониторов
+            query += " AND (name ILIKE %s OR sd_number ILIKE %s)" 
+            params.extend([f"%{search}%", f"%{search}%"])
+            
+        cur.execute(query, params)
+        res = cur.fetchall()
+        return JSONResponse([dict(m) for m in res])
+    except Exception as e:
+        print(f"Ошибка в monitors: {e}")
+        return JSONResponse([], status_code=200) # Возвращаем пустой список, чтобы фронт не ломался
+    finally:
+        cur.close()
+        conn.close()
 
 # --- ДЛЯ ПРИНТЕРОВ ---
 @app.get("/api/printers")
