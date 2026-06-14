@@ -114,7 +114,7 @@ async def start_survey(data: dict):
         return JSONResponse({"survey_id": new_id, "status": "created"})
     except Exception as e:
         conn.rollback()
-        print(f"❌ Ошибка start_survey: {e}")
+        print(f"   Ошибка start_survey: {e}")
         return JSONResponse({"error": str(e)}, status_code=500)
     finally:
         cur.close()
@@ -307,7 +307,7 @@ def get_all_employees():
             
         return JSONResponse(result)
     except Exception as e:
-        print(f"❌ Ошибка в get_all_employees: {e}")
+        print(f"   Ошибка в get_all_employees: {e}")
         return JSONResponse([])
     finally:
         cur.close()
@@ -352,7 +352,7 @@ def get_system_users():
             
         return JSONResponse(result)
     except Exception as e:
-        print(f"❌ Ошибка в get_system_users: {e}")
+        print(f"   Ошибка в get_system_users: {e}")
         return JSONResponse([])
     finally:
         cur.close()
@@ -388,10 +388,10 @@ async def assign_user_to_employee(user_id: int, data: dict):
             
         cur.execute("UPDATE users SET employee_id = %s WHERE id = %s", (employee_id, user_id))
         conn.commit()
-        print(f"✅ Пользователь {user_id} привязан к сотруднику {employee_id}")
+        print(f"   Пользователь {user_id} привязан к сотруднику {employee_id}")
         return {"status": "success"}
     except Exception as e:
-        print(f"❌ Ошибка привязки: {e}")
+        print(f"   Ошибка привязки: {e}")
         return JSONResponse({"error": str(e)}, status_code=400)
     finally:
         cur.close()
@@ -631,7 +631,7 @@ def get_assigned_qrcodes(user_id: int):
             
         return JSONResponse(result)
     except Exception as e:
-        print(f"❌ Ошибка в assigned-qrs: {e}")
+        print(f"   Ошибка в assigned-qrs: {e}")
         return JSONResponse([])
     finally:
         cur.close()
@@ -700,7 +700,7 @@ def is_mobile(user_agent: str):
     import re
     for pattern in mobile_patterns:
         if re.search(pattern, user_agent_lower):
-            print(f"✅ Mobile detected by pattern: {pattern}")
+            print(f"   Mobile detected by pattern: {pattern}")
             return True
     
     # Если содержит Windows/Mac/Linux - это ПК
@@ -754,7 +754,7 @@ def create_pc(data: dict):
         return {"status": "success", "id": pc_id}
     except Exception as e:
         conn.rollback()
-        print(f"❌ ОШИБКА PYTHON: {e}") # ЭТО ВАЖНО!
+        print(f"   ОШИБКА PYTHON: {e}") # ЭТО ВАЖНО!
         return JSONResponse({"error": str(e)}, status_code=400)
     finally:
         cur.close()
@@ -975,14 +975,15 @@ def delete_printer(printer_id: int):
 # API: QR КОДЫ
 # ========================
 
+import io
+import base64
+
 @app.post("/api/generate-qr")
 def generate_qr(data: dict):
-    device_type = data.get("device_type")  # pc, monitor, printer
+    device_type = data.get("device_type")
     device_id = data.get("device_id")
     sd_number = data.get("sd_number")
     name = data.get("name")
-    
-    print(f"📱 Generating QR for: type={device_type}, id={device_id}, sd={sd_number}, name={name}")
     
     qr_data = json.dumps({
         "device_type": device_type,
@@ -993,53 +994,38 @@ def generate_qr(data: dict):
     }, ensure_ascii=False)
     
     try:
-        qr = qrcode.QRCode(
-            version=1,
-            error_correction=qrcode.constants.ERROR_CORRECT_L,
-            box_size=10,
-            border=4,
-        )
+        qr = qrcode.QRCode(version=1, box_size=10, border=4)
         qr.add_data(qr_data)
         qr.make(fit=True)
-        
         img = qr.make_image(fill_color="black", back_color="white")
         
-        filename = f"static/qrcodes/qr_{device_type}_{device_id}_{uuid.uuid4().hex[:8]}.png"
+        # Сохраняем картинку в оперативную память
+        buffered = io.BytesIO()
+        img.save(buffered, format="PNG")
+        img_str = base64.b64encode(buffered.getvalue()).decode()
+        data_url = f"data:image/png;base64,{img_str}"
         
-        os.makedirs(os.path.dirname(filename), exist_ok=True)
-        
-        img.save(filename)
-        
-        print(f"✅ QR saved to: {filename}")
-        
+        # Сохраняем в БД как "memory://..." чтобы фронтенд понимал, что это не файл
         conn = get_db_connection()
         cur = conn.cursor()
-        
-        print(f"📝 Inserting into DB: component_id={device_id}, file_path={filename}")
-        
         cur.execute("""
             INSERT INTO qr_code (component_id, qr_data, file_path)
             VALUES (%s, %s, %s)
             RETURNING id
-        """, (device_id, qr_data, filename))
+        """, (device_id, qr_data, "memory")) # Сохраняем метку "memory"
         
         qr_id = cur.fetchone()[0]
         conn.commit()
-        
-        print(f"✅ Saved to DB with id={qr_id}, device_type={device_type}, name={name}")
-        
         cur.close()
         conn.close()
         
         return JSONResponse({
             "qr_id": qr_id,
-            "qr_url": f"/{filename}",
+            "qr_url": data_url, # Отправляем саму картинку
             "status": "success"
         })
     except Exception as e:
-        print(f"❌ Ошибка генерации QR: {e}")
-        import traceback
-        traceback.print_exc()
+        print(f"Ошибка генерации QR: {e}")
         return JSONResponse({"error": str(e), "status": "error"}, status_code=400)
 
 @app.get("/api/qrcodes")
@@ -1114,7 +1100,7 @@ def get_all_qrcodes():
         
         return JSONResponse(result)
     except Exception as e:
-        print(f"❌ Ошибка получения QR кодов: {e}")
+        print(f"   Ошибка получения QR кодов: {e}")
         import traceback
         traceback.print_exc()
         return JSONResponse({"error": str(e), "qrcodes": []}, status_code=400)
@@ -1147,7 +1133,7 @@ def get_device_qrcodes(device_type: str, device_id: int):
         
         return JSONResponse(result)
     except Exception as e:
-        print(f"❌ Ошибка: {e}")
+        print(f"   Ошибка: {e}")
         return JSONResponse({"error": str(e)}, status_code=400)
     finally:
         cur.close()
@@ -1176,7 +1162,7 @@ def delete_qrcode(qr_id: int):
         return JSONResponse({"status": "success"})
     except Exception as e:
         conn.rollback()
-        print(f"❌ Ошибка удаления QR: {e}")
+        print(f"   Ошибка удаления QR: {e}")
         return JSONResponse({"error": str(e)}, status_code=400)
     finally:
         cur.close()
@@ -1301,7 +1287,7 @@ def get_pc_filters():
             "windows": windows_versions
         }
     except Exception as e:
-        print(f"❌ Ошибка фильтров: {e}")
+        print(f"   Ошибка фильтров: {e}")
         return {"memory": [], "disk": [], "windows": []}
     finally:
         cur.close()
@@ -1326,7 +1312,7 @@ def get_employees():
         
         return JSONResponse([dict(e) for e in employees])
     except Exception as e:
-        print(f"❌ Ошибка получения сотрудников: {e}")
+        print(f"   Ошибка получения сотрудников: {e}")
         return JSONResponse({"error": str(e), "employees": []}, status_code=400)
 
 # ========================
@@ -1382,12 +1368,12 @@ def create_survey(data: dict):
             cur.execute("UPDATE tasks SET status = 'completed' WHERE qr_id = %s", (qr_id,))
 
         conn.commit()
-        print(f"✅ Отчет сохранен: Исполнитель {performer_id}, Был назначен {assigned_id}")
+        print(f"   Отчет сохранен: Исполнитель {performer_id}, Был назначен {assigned_id}")
         return {"status": "success"}
 
     except Exception as e:
         conn.rollback()
-        print(f"❌ Ошибка сохранения отчета: {e}")
+        print(f"   Ошибка сохранения отчета: {e}")
         return JSONResponse({"error": str(e)}, status_code=500)
     finally:
         cur.close()
@@ -1529,7 +1515,7 @@ def get_global_history(category: str = "all", start_date: str = None, end_date: 
 
     except Exception as e:
         # ЕСЛИ ВСЁ ЖЕ ОШИБКА - выводим её в терминал
-        print(f"❌ КРИТИЧЕСКАЯ ОШИБКА ИСТОРИИ: {e}")
+        print(f"   КРИТИЧЕСКАЯ ОШИБКА ИСТОРИИ: {e}")
         import traceback
         traceback.print_exc() # Выведет полный путь ошибки
         return JSONResponse({"error": str(e)}, status_code=500)
@@ -1623,7 +1609,7 @@ def get_user_surveys(user_id: int):
             result.append(d)
         return JSONResponse(result)
     except Exception as e:
-        print(f"❌ Ошибка в user-surveys: {e}")
+        print(f"   Ошибка в user-surveys: {e}")
         return JSONResponse([])
     finally:
         cur.close()
