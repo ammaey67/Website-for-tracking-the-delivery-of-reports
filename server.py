@@ -25,14 +25,9 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 if not DATABASE_URL:
     DATABASE_URL = "postgresql://postgres:maksim8897@localhost:5432/postgres"
 
-def get_db():
-    # Берем только часть URL до знака '?'
+def get_db_connection():
     db_url = DATABASE_URL.split('?')[0] 
-    conn = psycopg2.connect(db_url)
-    try:
-        yield conn
-    finally:
-        conn.close()
+    return psycopg2.connect(db_url, cursor_factory=RealDictCursor)
 
 
 # CORS
@@ -61,7 +56,7 @@ async def favicon():
 
 @app.post("/api/login")
 async def login(data: dict):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     # Берем ФИО из связанной таблицы employee
     cur.execute("""
@@ -90,7 +85,7 @@ app.add_middleware(
 # Получить или создать черновик при сканировании
 @app.post("/api/survey/start")
 async def start_survey(data: dict):
-    conn = get_db()
+    conn = get_db_connection()
     # Здесь используется RealDictCursor, поэтому fetchone() вернет словарь
     cur = conn.cursor(cursor_factory=RealDictCursor) 
     try:
@@ -128,7 +123,7 @@ async def start_survey(data: dict):
 # Обновить данные в черновике (автосохранение)
 @app.put("/api/survey/{survey_id}")
 async def update_survey(survey_id: int, data: dict):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor()
     try:
         cur.execute("""
@@ -153,7 +148,7 @@ async def update_survey(survey_id: int, data: dict):
 # Получить список всех черновиков пользователя (для ПК и мобилки)
 @app.get("/api/user/{user_id}/drafts")
 def get_user_drafts(user_id: int):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     cur.execute("""
         SELECT s.*, p.name as device_name, p.sd_number 
@@ -173,7 +168,7 @@ def get_user_drafts(user_id: int):
 # --- ДЛЯ ПК ---
 @app.get("/api/pcs")
 def get_pcs(search: str = "", memory: str = "", disk: str = "", windows: str = ""):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     
     # 1. Базовый запрос (выбираем все колонки из вашего скриншота)
@@ -211,7 +206,7 @@ def get_pcs(search: str = "", memory: str = "", disk: str = "", windows: str = "
 # --- ДЛЯ МОНИТОРОВ ---
 @app.get("/api/monitors")
 def get_monitors(search: str = ""):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     query = "SELECT * FROM monitor WHERE 1=1"
     params = []
@@ -227,7 +222,7 @@ def get_monitors(search: str = ""):
 # --- ДЛЯ ПРИНТЕРОВ ---
 @app.get("/api/printers")
 def get_printers(search: str = ""):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     query = "SELECT * FROM printer WHERE 1=1"
     params = []
@@ -244,7 +239,7 @@ def get_printers(search: str = ""):
 # Запись факта "сканирования" (выбора устройства пользователем)
 @app.post("/api/user/log-scan")
 async def log_user_scan(data: dict):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor()
     try:
         cur.execute("""
@@ -263,7 +258,7 @@ async def log_user_scan(data: dict):
 # Получение списка устройств, которые сканировал юзер
 @app.get("/api/user/{user_id}/my-devices")
 def get_my_devices(user_id: int):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
         # Собираем уникальные устройства из таблицы сканов и приклеиваем инфу о них
@@ -294,7 +289,7 @@ def get_my_devices(user_id: int):
 # --- СОТРУДНИКИ ---
 @app.get("/api/admin/employees")
 def get_all_employees():
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
         # Берем уникальных по ФИО и отделу
@@ -320,7 +315,7 @@ def get_all_employees():
 
 @app.post("/api/admin/employees")
 async def add_employee(data: dict):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor()
     try:
         cur.execute("INSERT INTO employee (full_name, department) VALUES (%s, %s)", 
@@ -336,7 +331,7 @@ async def add_employee(data: dict):
 # --- ПОЛЬЗОВАТЕЛИ ---
 @app.get("/api/admin/users")
 def get_system_users():
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
         cur.execute("""
@@ -365,7 +360,7 @@ def get_system_users():
 
 @app.post("/api/admin/users")
 async def create_user(data: dict):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor()
     try:
         cur.execute("""
@@ -384,7 +379,7 @@ async def create_user(data: dict):
 # Маршрут для привязки пользователя к сотруднику
 @app.put("/api/admin/users/{user_id}/assign")
 async def assign_user_to_employee(user_id: int, data: dict):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor()
     try:
         employee_id = data.get('employee_id')
@@ -408,7 +403,7 @@ async def assign_user_to_employee(user_id: int, data: dict):
 
 @app.get("/api/reports/stats")
 def get_stats():
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     
     # Считаем сколько ТО сделал каждый юзер
@@ -428,7 +423,7 @@ def get_stats():
 # ========================
 @app.get("/api/admin/stats")
 def get_admin_stats():
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
         # Статистика по пользователям: кто сколько ТО провел
@@ -475,7 +470,7 @@ async def export_data():
             shutil.copytree("static/qrcodes", qr_dir)
 
         # 2. Выгрузка отчетов (создаем JSON файл)
-        conn = get_db()
+        conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         cur.execute("SELECT * FROM survey")
         surveys = cur.fetchall()
@@ -498,7 +493,7 @@ async def export_data():
 # ========================
 @app.get("/api/history/{device_id}")
 def get_history(device_id: int, years: int = 1):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
         # Получаем ТО за последние N лет
@@ -522,7 +517,7 @@ def get_history(device_id: int, years: int = 1):
 
 @app.get("/api/history/{device_id}")
 def get_device_history(device_id: int, years: int = 3):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     
     cur.execute("""
@@ -545,7 +540,7 @@ def get_device_history(device_id: int, years: int = 3):
 
 def update_survey_table():
     """Добавить недостающие колонки в survey"""
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor()
     
     try:
@@ -592,7 +587,7 @@ async def user_page():
 
 @app.get("/api/user/{user_id}/assigned-qrs")
 def get_assigned_qrcodes(user_id: int):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
         # DISTINCT ON (q.id) говорит базе: "Если ID кьюар-кода повторяется, возьми только один"
@@ -644,7 +639,7 @@ def get_assigned_qrcodes(user_id: int):
 
 @app.post("/api/admin/assign-task")
 async def assign_task(data: dict):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor()
     try:
         employee_id = data.get("employee_id")
@@ -734,7 +729,7 @@ async def home(request: Request):
 
 @app.post("/api/pcs")
 def create_pc(data: dict):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor()
     try:
         # Проверьте, чтобы имена колонок в INSERT совпадали с вашей таблицей в БД
@@ -767,7 +762,7 @@ def create_pc(data: dict):
 
 @app.put("/api/pcs/{pc_id}")
 def update_pc(pc_id: int, data: dict):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor()
     try:
         # ПРОВЕРЬТЕ: в SQL и в кортеже параметров должно быть 'disk'
@@ -798,7 +793,7 @@ def update_pc(pc_id: int, data: dict):
 
 @app.delete("/api/pcs/{pc_id}")
 def delete_pc(pc_id: int):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor()
     
     try:
@@ -818,7 +813,7 @@ def delete_pc(pc_id: int):
 
 @app.get("/api/monitors")
 def get_monitors(search: str = ""):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     
     query = "SELECT * FROM monitor WHERE 1=1"
@@ -840,7 +835,7 @@ def get_monitors(search: str = ""):
 
 @app.post("/api/monitors")
 def create_monitor(data: dict):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor()
     
     try:
@@ -867,7 +862,7 @@ def create_monitor(data: dict):
 
 @app.put("/api/monitors/{monitor_id}")
 def update_monitor(monitor_id: int, data: dict):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor()
     
     try:
@@ -893,7 +888,7 @@ def update_monitor(monitor_id: int, data: dict):
 
 @app.delete("/api/monitors/{monitor_id}")
 def delete_monitor(monitor_id: int):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor()
     
     try:
@@ -909,7 +904,7 @@ def delete_monitor(monitor_id: int):
 
 @app.post("/api/printers")
 def create_printer(data: dict):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor()
     
     try:
@@ -936,7 +931,7 @@ def create_printer(data: dict):
 
 @app.put("/api/printers/{printer_id}")
 def update_printer(printer_id: int, data: dict):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor()
     
     try:
@@ -962,7 +957,7 @@ def update_printer(printer_id: int, data: dict):
 
 @app.delete("/api/printers/{printer_id}")
 def delete_printer(printer_id: int):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor()
     
     try:
@@ -1017,7 +1012,7 @@ def generate_qr(data: dict):
         
         print(f"✅ QR saved to: {filename}")
         
-        conn = get_db()
+        conn = get_db_connection()
         cur = conn.cursor()
         
         print(f"📝 Inserting into DB: component_id={device_id}, file_path={filename}")
@@ -1050,7 +1045,7 @@ def generate_qr(data: dict):
 @app.get("/api/qrcodes")
 def get_all_qrcodes():
     """Получить все QR коды"""
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     
     try:
@@ -1130,7 +1125,7 @@ def get_all_qrcodes():
 @app.get("/api/qrcodes/{device_type}/{device_id}")
 def get_device_qrcodes(device_type: str, device_id: int):
     """Получить QR коды для конкретного устройства"""
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     
     try:
@@ -1161,7 +1156,7 @@ def get_device_qrcodes(device_type: str, device_id: int):
 @app.delete("/api/qrcodes/{qr_id}")
 def delete_qrcode(qr_id: int):
     """Удалить QR код"""
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     
     try:
@@ -1194,7 +1189,7 @@ def delete_qrcode(qr_id: int):
 @app.post("/api/qr/{qr_id}/assign-employee")
 def assign_employee_to_qr(qr_id: int, data: dict):
     """Привязать сотрудника к QR коду"""
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor()
     
     try:
@@ -1222,7 +1217,7 @@ def assign_employee_to_qr(qr_id: int, data: dict):
 @app.get("/api/qr/{qr_id}/employee")
 def get_qr_employee(qr_id: int):
     """Получить назначенного сотрудника для QR"""
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     
     try:
@@ -1248,7 +1243,7 @@ def get_qr_employee(qr_id: int):
 @app.get("/api/employees/search")
 def search_employees(q: str = ""):
     """Поиск сотрудников"""
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     
     try:
@@ -1282,7 +1277,7 @@ def search_employees(q: str = ""):
 
 @app.get("/api/filters/pc")
 def get_pc_filters():
-    conn = get_db()
+    conn = get_db_connection()
     # Используем обычный курсор, чтобы проще достать список
     cur = conn.cursor()
     try:
@@ -1319,7 +1314,7 @@ def get_pc_filters():
 @app.get("/api/employees")
 def get_employees():
     """Получить список сотрудников"""
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     
     try:
@@ -1340,7 +1335,7 @@ def get_employees():
 
 @app.post("/api/survey")
 def create_survey(data: dict):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
         user_id = data.get("user_id")
@@ -1400,7 +1395,7 @@ def create_survey(data: dict):
 
 @app.get("/api/admin/all-surveys")
 def get_all_surveys_admin():
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
         cur.execute("""
@@ -1431,7 +1426,7 @@ def get_all_surveys_admin():
 
 @app.get("/api/admin/all-surveys")
 def get_all_surveys_for_admin():
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
         # Тянем данные, соединяя таблицу отчетов с сотрудниками (дважды)
@@ -1466,7 +1461,7 @@ from datetime import timedelta
 
 @app.get("/api/admin/global-history")
 def get_global_history(category: str = "all", start_date: str = None, end_date: str = None):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
         # 1. Базовый запрос с джоинами сотрудников
@@ -1554,7 +1549,7 @@ def run_export():
             shutil.copytree("static/qrcodes", export_dir / "qrcodes")
             
         # 2. Сохраняем все ТО в файл
-        conn = get_db()
+        conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         cur.execute("SELECT * FROM survey")
         data = cur.fetchall()
@@ -1581,7 +1576,7 @@ def run_export():
             shutil.copytree("static/qrcodes", export_dir / "qrcodes")
             
         # 2. Сохраняем все ТО в файл
-        conn = get_db()
+        conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         cur.execute("SELECT * FROM survey")
         data = cur.fetchall()
@@ -1597,7 +1592,7 @@ def run_export():
 # --- ИСТОРИЯ ДЛЯ ЮЗЕРА ---
 @app.get("/api/user/{user_id}/surveys")
 def get_user_surveys(user_id: int):
-    conn = get_db()
+    conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
         cur.execute("SELECT * FROM survey WHERE user_id = %s ORDER BY created_at DESC", (user_id,))
