@@ -253,27 +253,65 @@ def search_all_devices(search: str = ""):
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        # Мы объединяем результаты из 3 таблиц
-        # Важно: выбираем одинаковые поля (id, name, sd_number, etc)
-        # Если колонок нет в какой-то таблице, ставим NULL
+        # UNION ALL по трём таблицам. Для monitor и printer cabinet/responsible_person/inventory_number
+        # могут отсутствовать — используем COALESCE + приведение типов чтобы не падать.
         query = """
-            SELECT id, name, sd_number, cabinet, responsible_person, inventory_number, 'pc' as type, 'ПК' as type_name
-            FROM pc WHERE name ILIKE %s OR sd_number ILIKE %s OR cabinet ILIKE %s
+            SELECT
+                id,
+                COALESCE(name, '')                            AS name,
+                COALESCE(sd_number, '')                       AS sd_number,
+                COALESCE(cabinet, '')                         AS cabinet,
+                COALESCE(responsible_person, '')              AS responsible_person,
+                COALESCE(CAST(inventory_number AS TEXT), '')  AS inventory_number,
+                'pc'   AS type,
+                'ПК'   AS type_name
+            FROM pc
+            WHERE name ILIKE %s OR sd_number ILIKE %s OR cabinet ILIKE %s
+                  OR responsible_person ILIKE %s
+
             UNION ALL
-            SELECT id, name, sd_number, cabinet, responsible_person, inventory_number, 'monitor' as type, 'Монитор' as type_name
-            FROM monitor WHERE name ILIKE %s OR sd_number ILIKE %s OR cabinet ILIKE %s
+
+            SELECT
+                id,
+                COALESCE(name, '')  AS name,
+                COALESCE(sd_number, '') AS sd_number,
+                ''   AS cabinet,
+                ''   AS responsible_person,
+                ''   AS inventory_number,
+                'monitor' AS type,
+                'Монитор' AS type_name
+            FROM monitor
+            WHERE name ILIKE %s OR sd_number ILIKE %s
+
             UNION ALL
-            SELECT id, name, sd_number, cabinet, responsible_person, inventory_number, 'printer' as type, 'Принтер' as type_name
-            FROM printer WHERE name ILIKE %s OR sd_number ILIKE %s OR cabinet ILIKE %s
+
+            SELECT
+                id,
+                COALESCE(name, '')  AS name,
+                COALESCE(sd_number, '') AS sd_number,
+                COALESCE(cabinet, '') AS cabinet,
+                COALESCE(responsible_person, '') AS responsible_person,
+                ''   AS inventory_number,
+                'printer' AS type,
+                'Принтер' AS type_name
+            FROM printer
+            WHERE name ILIKE %s OR sd_number ILIKE %s OR cabinet ILIKE %s
+                  OR responsible_person ILIKE %s
+
+            ORDER BY name
         """
-        # Повторяем параметры для каждого блока (3 блока по 3 параметра)
-        params = [f"%{search}%", f"%{search}%", f"%{search}%"] * 3
-        
+        s = f"%{search}%"
+        params = [s, s, s, s,   # pc: name, sd_number, cabinet, responsible_person
+                  s, s,          # monitor: name, sd_number
+                  s, s, s, s]    # printer: name, sd_number, cabinet, responsible_person
+
         cur.execute(query, params)
-        return JSONResponse(cur.fetchall())
+        rows = cur.fetchall()
+        return JSONResponse([dict(r) for r in rows])
     except Exception as e:
         print(f"❌ Ошибка поиска: {e}")
-        return JSONResponse({"error": str(e)}, status_code=500)
+        import traceback; traceback.print_exc()
+        return JSONResponse([], status_code=200)   # возвращаем [] чтобы JS не падал на .map()
     finally:
         cur.close()
         conn.close()
@@ -544,8 +582,8 @@ def get_history(device_id: int, years: int = 1):
             FROM survey s
             LEFT JOIN users u ON s.user_id = u.id
             WHERE s.component_id = %s 
-            AND s.created_at > CURRENT_DATE - INTERVAL '%s year'
-            ORDER BY s.created_at DESC
+            AND s.start_time > CURRENT_DATE - ((%s || ' year')::interval)
+            ORDER BY s.start_time DESC NULLS LAST
         """, (device_id, years))
         return JSONResponse(cur.fetchall())
     finally:
@@ -567,8 +605,8 @@ def get_device_history(device_id: int, years: int = 3):
         FROM survey s
         LEFT JOIN users u ON s.user_id = u.id
         WHERE s.component_id = %s 
-        AND s.created_at > CURRENT_DATE - INTERVAL '%s years'
-        ORDER BY s.created_at DESC
+        AND s.start_time > CURRENT_DATE - ((%s || ' year')::interval)
+        ORDER BY s.start_time DESC NULLS LAST
     """, (device_id, years))
     
     history = cur.fetchall()
@@ -1445,13 +1483,13 @@ def get_all_surveys_admin():
     try:
         cur.execute("""
             SELECT 
-                s.created_at, s.component_id, s.device_type, s.site_name,
+                s.start_time, s.component_id, s.device_type, s.site_name,
                 e_perf.full_name as performer_name,
                 e_ass.full_name as assigned_name
             FROM survey s
             LEFT JOIN employee e_perf ON s.employee_id = e_perf.id
             LEFT JOIN employee e_ass ON s.assigned_employee_id = e_ass.id
-            ORDER BY s.created_at DESC
+            ORDER BY s.start_time DESC NULLS LAST
         """)
         surveys = cur.fetchall()
         
@@ -1462,7 +1500,7 @@ def get_all_surveys_admin():
             dev = cur.fetchone()
             s['device_name'] = dev['name'] if dev else "Удалено"
             s['sd_number'] = dev['sd_number'] if dev else "-"
-            s['created_at'] = s['created_at'].isoformat()
+            s['start_time'] = s['start_time'].isoformat() if s.get('start_time') else None
             
         return JSONResponse(surveys)
     finally:
@@ -1483,7 +1521,7 @@ def get_all_surveys_for_admin():
             FROM survey s
             LEFT JOIN employee e_perf ON s.employee_id = e_perf.id
             LEFT JOIN employee e_ass ON s.assigned_employee_id = e_ass.id
-            ORDER BY s.created_at DESC
+            ORDER BY s.start_time DESC NULLS LAST
         """)
         surveys = cur.fetchall()
         
@@ -1495,7 +1533,7 @@ def get_all_surveys_for_admin():
             s['device_name'] = dev['name'] if dev else "Удалено"
             s['sd_number'] = dev['sd_number'] if dev else "-"
             # Превращаем даты в строку для JS
-            s['created_at'] = s['created_at'].strftime("%d.%m.%Y %H:%M")
+            s['start_time'] = s['start_time'].strftime("%d.%m.%Y %H:%M") if s.get('start_time') else "-"
             
         return JSONResponse(surveys)
     finally:
@@ -1510,6 +1548,7 @@ def get_global_history(category: str = "all", start_date: str = None, end_date: 
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
         # 1. Базовый запрос с джоинами сотрудников
+        # ВАЖНО: сортируем по start_time (created_at в таблице survey отсутствует)
         query = """
             SELECT s.*, 
                    e_perf.full_name as performer_name,
@@ -1528,14 +1567,14 @@ def get_global_history(category: str = "all", start_date: str = None, end_date: 
 
         # 3. Фильтр по датам (с проверкой на пустые строки)
         if start_date and start_date != "undefined" and start_date != "":
-            query += " AND s.created_at >= %s"
+            query += " AND s.start_time >= %s"
             params.append(start_date)
         if end_date and end_date != "undefined" and end_date != "":
-            # Добавляем '+ interval '1 day', чтобы захватить весь последний день
-            query += " AND s.created_at <= %s::date + interval '1 day'"
+            # +1 day чтобы захватить весь последний день
+            query += " AND s.start_time <= %s::date + interval '1 day'"
             params.append(end_date)
 
-        query += " ORDER BY s.created_at DESC"
+        query += " ORDER BY s.start_time DESC NULLS LAST"
         
         cur.execute(query, params)
         surveys = cur.fetchall()
@@ -1640,7 +1679,7 @@ def get_user_surveys(user_id: int):
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        cur.execute("SELECT * FROM survey WHERE user_id = %s ORDER BY created_at DESC", (user_id,))
+        cur.execute("SELECT * FROM survey WHERE user_id = %s ORDER BY start_time DESC NULLS LAST", (user_id,))
         rows = cur.fetchall()
         
         result = []
