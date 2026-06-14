@@ -994,27 +994,32 @@ async function saveEmployee(e) {
 async function saveSurvey(e) {
     e.preventDefault();
     
-    // Проверяем, авторизован ли юзер
+    // 1. Проверяем авторизацию
     const user = JSON.parse(localStorage.getItem('user'));
-    const data = {
-        user_id: user.id, // ПРОВЕРЬТЕ ЭТУ СТРОКУ
-        component_id: selectedDevice.id,
     if (!user) {
         alert("Ошибка: вы не авторизованы!");
+        window.location.href = '/login';
         return;
     }
 
+    // 2. Проверяем выбрано ли устройство
+    if (!selectedDevice || !selectedDevice.id) {
+        alert("Ошибка: устройство не выбрано!");
+        return;
+    }
+
+    // 3. Формируем объект данных
     const data = {
-        component_id: selectedDevice.id, // ID устройства
-        user_id: user.id,               // ID того, кто отправляет
+        component_id: selectedDevice.id,
+        device_type: selectedDevice.type,
+        user_id: user.id,
         site_name: document.getElementById('site_name').value,
         work_description: document.getElementById('work_description').value,
         start_time: document.getElementById('start_time').value,
         end_time: document.getElementById('end_time').value,
-        materials_used: document.getElementById('materials_defects').value,
-        defects_found: "", 
-        defects_fixed: "",
-        conclusion: "Отправлено с ПК",
+        materials_used: document.getElementById('materials_used').value,
+        defects_found: document.getElementById('defects_found').value,
+        conclusion: document.getElementById('conclusion').value,
         location: document.getElementById('site_name').value,
         is_completed: true
     };
@@ -1022,22 +1027,19 @@ async function saveSurvey(e) {
     console.log("Отправка данных ТО:", data);
 
     try {
-        const res = await fetch('/api/survey', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify(data)
-        }).then(r => r.json());
+        const res = await apiCall('/api/survey', 'POST', data);
 
-        if (res.status === 'success') {
+        if (res && res.status === 'success') {
             alert('Отчет успешно сохранен!');
             closeModal('surveyModal');
-            // Очищаем форму
             e.target.reset(); 
-            // Если есть функция обновления истории - вызываем
-            if (typeof loadUserSurveys === 'function') {
-            loadUserSurveys(); 
+            
+            // Обновляем историю, если функция существует
+            if (typeof loadHistory === 'function') {
+                loadHistory();
+            }
         } else {
-            alert('Ошибка сервера: ' + res.error);
+            alert('Ошибка сервера: ' + (res.error || 'Неизвестная ошибка'));
         }
     } catch (err) {
         console.error("Ошибка при отправке:", err);
