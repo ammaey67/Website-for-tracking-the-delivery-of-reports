@@ -23,26 +23,11 @@ from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
-# 1. Получаем DATABASE_URL из переменных окружения (в Render мы настроим её правильно)
 DATABASE_URL = os.getenv("DATABASE_URL")
 
-# Нахождение папки с SQL-запросами (это у вас уже есть)
-SQL_FOLDER = os.getenv("SQL_FOLDER", os.path.join(os.getcwd(), "sql_queries"))
-if not os.path.exists(SQL_FOLDER):
-    os.makedirs(SQL_FOLDER, exist_ok=True)
-
-# ---> ДОБАВЬТЕ ЭТУ СТРОКУ НИЖЕ:
-# Мы объявляем переменную HISTORY_FILE и указываем путь к history.json без точки!
-HISTORY_FILE = os.path.join(SQL_FOLDER, "history.json")
-
-print(f"DEBUG: SQL_FOLDER установлен в: {SQL_FOLDER}")
-print(f"DEBUG: HISTORY_FILE установлен в: {HISTORY_FILE}")
-
-# Если переменная окружения не задана (запуск локально на ПК), используем локальную заглушку
 if not DATABASE_URL:
     DATABASE_URL = "postgresql://postgres:maksim8897@localhost:5432/postgres"
 
-# Корректируем формат протокола для SQLAlchemy
 SQLALCHEMY_DATABASE_URL = DATABASE_URL    
 if SQLALCHEMY_DATABASE_URL.startswith("postgresql://"):
     SQLALCHEMY_DATABASE_URL = SQLALCHEMY_DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
@@ -50,13 +35,10 @@ if SQLALCHEMY_DATABASE_URL.startswith("postgresql://"):
 # 2. Создаем движок SQLAlchemy
 engine = create_engine(SQLALCHEMY_DATABASE_URL)
 
-# 3. Создаем фабрику сессий
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-# 4. Базовый класс для моделей
 Base = declarative_base()
 
-# Вспомогательная функция для FastAPI сессий
 def get_db():
     db = SessionLocal()
     try:
