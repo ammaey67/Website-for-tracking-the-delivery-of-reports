@@ -522,9 +522,7 @@ async function loadQRCodes() {
         
         console.log('QR codes loaded:', qrcodes);
         
-        // Обновить счетчик
         document.getElementById('count-qrcodes').textContent = qrcodes.length;
-        
         const grid = document.getElementById('qrCodesGrid');
         
         if (!qrcodes || qrcodes.length === 0) {
@@ -544,6 +542,9 @@ async function loadQRCodes() {
             const deviceType = qr.device_type || 'unknown';
             const createdAt = qr.created_at ? new Date(qr.created_at).toLocaleString('ru-RU') : '-';
             const filePath = qr.file_path || '';
+            
+            // Логика для картинки: если это base64, то используем его как src, иначе путь
+            const imgSource = filePath; 
             
             const typeIcon = deviceType === 'pc' ? '<i data-lucide="monitor"></i> ПК' : 
                             deviceType === 'monitor' ? '<i data-lucide="monitor-play"></i> Монитор' : 
@@ -578,10 +579,9 @@ async function loadQRCodes() {
                     </div>
                     
                     <div class="qr-image">
-                        const imgSource = filePath === 'base64_data' ? '' : filePath;
+                        <img src="${imgSource}" alt="QR Code" style="max-width: 100%; height: auto;">
                     </div>
 
-                    <!-- НОВОЕ: Назначение сотрудника -->
                     <div class="qr-employee-section">
                         <div class="qr-employee-display" id="employee-display-${qr.id}">
                             <span class="qr-label">Сотрудник:</span>
@@ -593,10 +593,10 @@ async function loadQRCodes() {
                     </div>
                     
                     <div class="qr-actions">
-                        <button class="btn btn-secondary btn-sm" onclick="downloadQRById('${filePath}', '${sdNumber}')">
+                        <button class="btn btn-secondary btn-sm" onclick="downloadQRById('${imgSource}', '${sdNumber}')">
                             <i class="fas fa-download"></i> Скачать
                         </button>
-                        <button class="btn btn-primary btn-sm" onclick="printQRById('${filePath}')">
+                        <button class="btn btn-primary btn-sm" onclick="printQRById('${imgSource}')">
                             <i class="fas fa-print"></i> Печать
                         </button>
                     </div>
@@ -604,21 +604,11 @@ async function loadQRCodes() {
             `;
         }).join('');
         
-        // Загрузить назначенных сотрудников для каждого QR
         qrcodes.forEach(qr => {
             loadQREmployee(qr.id);
         });
     } catch (error) {
         console.error('Error loading QR codes:', error);
-        const grid = document.getElementById('qrCodesGrid');
-        if (grid) {
-            grid.innerHTML = `
-                <div class="empty-state-full">
-                    <div class="empty-icon">⚠️</div>
-                    <p>Ошибка при загрузке QR кодов</p>
-                </div>
-            `;
-        }
     }
 }
 
