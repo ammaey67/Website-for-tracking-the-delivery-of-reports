@@ -39,8 +39,8 @@ app = FastAPI()
 
 # 2. ОДНА функция для работы с чистым psycopg2 (для ваших функций с курсорами)
 def get_db_connection():
-    """Возвращает чистое соединение psycopg2 для выполнения SQL-запросов"""
-    return psycopg2.connect(DATABASE_URL, cursor_factory=RealDictCursor)
+    clean_url = DATABASE_URL.split('?')[0]
+    return psycopg2.connect(clean_url, cursor_factory=RealDictCursor)
 
 # 3. Функция для FastAPI DI (Dependency Injection), если нужно работать через SQLAlchemy
 def get_db():
