@@ -49,20 +49,13 @@ def get_db():
 app = FastAPI() 
 
 def get_db():
-    """Подключение к PostgreSQL"""
+    # Берем только часть URL до знака '?'
+    db_url = DATABASE_URL.split('?')[0] 
+    conn = psycopg2.connect(db_url)
     try:
-        conn = psycopg2.connect(
-            host="localhost",
-            port=5432,
-            database="postgres",
-            user="postgres",
-            password="maksim8897",
-            client_encoding='UTF8'
-        )
-        return conn
-    except psycopg2.OperationalError as e:
-        print(f"❌ Ошибка подключения к БД: {e}")
-        raise
+        yield conn
+    finally:
+        conn.close()
 
 
 # CORS
