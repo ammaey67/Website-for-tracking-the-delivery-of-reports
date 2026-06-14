@@ -46,8 +46,6 @@ def get_db():
     finally:
         db.close()
 
-print(f"DEBUG: SQL_FOLDER установлен в: {SQL_FOLDER}")
-
 app = FastAPI() 
 
 def get_db():
