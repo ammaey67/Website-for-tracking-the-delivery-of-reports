@@ -223,26 +223,21 @@ async function handleFormSubmit(e) {
     }
 }
 function switchTab(tabId) {
-    // Скрываем все секции и убираем активные классы у кнопок
+    // 1. Скрываем все секции
     document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
     
-    // Показываем нужную секцию
+    // 2. Показываем нужную
     const targetSection = document.getElementById(tabId);
     if (targetSection) targetSection.classList.add('active');
     
+    // 3. Активируем кнопку
     const targetNav = document.querySelector(`[data-tab="${tabId}"]`);
     if (targetNav) targetNav.classList.add('active');
 
-    // Если перешли на вкладку QR-кодов — загружаем их
-    if (tabId === 'my-recent' || tabId === 'my-devices') {
-        loadRecent(); 
-    }
-    
-    // Если перешли в историю — грузим историю
-    if (tabId === 'my-history') {
-        loadHistory();
-    }
+    // 4. Загружаем данные при переключении
+    if (tabId === 'my-recent') loadRecent();
+    if (tabId === 'my-history') loadHistory();
 }
 
 async function loadHistory() {
