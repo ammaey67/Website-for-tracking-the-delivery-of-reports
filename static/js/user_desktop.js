@@ -61,47 +61,41 @@ function executeLogout() {
 }
 async function searchDevice() {
     const query = document.getElementById('search-input').value;
-    if (query.length < 2) return; // Начинаем искать от 2-х символов
+    if (query.length < 2) return;
 
-    // Кодируем запрос, чтобы пробелы в ФИО не ломали ссылку
     const q = encodeURIComponent(query);
-
-    const [pcs, monitors, printers] = await Promise.all([
-        fetch(`/api/pcs?search=${q}`).then(r => r.json()),
-        fetch(`/api/monitors?search=${q}`).then(r => r.json()),
-        fetch(`/api/printers?search=${q}`).then(r => r.json())
-    ]);
-
-    const results = [
-        ...pcs.map(d => ({...d, type: 'pc', typeName: 'ПК'})),
-        ...monitors.map(d => ({...d, type: 'monitor', typeName: 'Монитор'})),
-        ...printers.map(d => ({...d, type: 'printer', typeName: 'Принтер'}))
-    ];
-
-    const tbody = document.getElementById('search-results');
     
-    if (results.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center">Ничего не найдено</td></tr>';
-        return;
-    }
+    try {
+        // Делаем один запрос к новому эндпоинту
+        const results = await fetch(`/api/search?search=${q}`).then(r => r.json());
 
-    tbody.innerHTML = results.map(d => `
-        <tr>
-            <td><strong>${d.sd_number}</strong></td>
-            <td>
-                <div style="font-weight:600">${d.name}</div>
-                <div style="font-size:11px; color:var(--primary)">${d.typeName}</div>
-            </td>
-            <td><span class="qr-badge" style="background:#e0e7ff; color:#4338ca">Каб. ${d.cabinet || '—'}</span></td>
-            <td style="font-size: 13px;">${d.responsible_person || '—'}</td>
-            <td style="color: #64748b;">${d.inventory_number || '-'}</td>
-            <td>
-                <button class="btn btn-primary btn-sm"onclick="openSurvey('${d.id}', '${d.name}', '${d.type}', '${d.sd_number}', '${d.cabinet || ''}')">
-                    <i class="fas fa-tools"></i> Провести ТО
-                </button>
-            </td>
-        </tr>
-    `).join('');
+        const tbody = document.getElementById('search-results');
+        
+        if (results.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" style="text-align:center">Ничего не найдено</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = results.map(d => `
+            <tr>
+                <td><strong>${d.sd_number}</strong></td>
+                <td>
+                    <div style="font-weight:600">${d.name}</div>
+                    <div style="font-size:11px; color:var(--primary)">${d.type_name}</div>
+                </td>
+                <td><span class="qr-badge" style="background:#e0e7ff; color:#4338ca">Каб. ${d.cabinet || '—'}</span></td>
+                <td style="font-size: 13px;">${d.responsible_person || '—'}</td>
+                <td style="color: #64748b;">${d.inventory_number || '-'}</td>
+                <td>
+                    <button class="btn btn-primary btn-sm" onclick="openSurvey('${d.id}', '${d.name}', '${d.type}', '${d.sd_number}', '${d.cabinet || ''}')">
+                        <i class="fas fa-tools"></i> ТО
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    } catch (err) {
+        console.error("Ошибка поиска:", err);
+    }
 }
 
 function openSurvey(id, name, type, sd, cabinet) {
@@ -153,9 +147,9 @@ function resumeSurvey(surveyId) {
 async function handleFormSubmit(e) {
     // 1. Останавливаем перезагрузку страницы
     e.preventDefault();
-    console.log("🚀 Запуск отправки отчета ТО...");
+    console.log("  Запуск отправки отчета ТО...");
 
-    // 2. Получаем данные текущего пользователя
+    // 2. Получаем данные пользователя
     const userStr = localStorage.getItem('user');
     if (!userStr) {
         alert("Ошибка: Вы не авторизованы. Пожалуйста, войдите в систему заново.");
@@ -164,75 +158,70 @@ async function handleFormSubmit(e) {
     }
     const user = JSON.parse(userStr);
 
-    // 3. Проверяем, выбрано ли устройство
+    // 3. Проверяем наличие выбранного устройства
     if (!selectedDevice || !selectedDevice.id) {
         alert("Ошибка: Устройство не выбрано. Попробуйте открыть форму еще раз.");
         return;
     }
 
     // 4. Собираем данные из полей формы
+    // Используем опциональную цепочку или значения по умолчанию для надежности
     const data = {
         component_id: selectedDevice.id,
         device_type: selectedDevice.type,
-        user_id: user.id,
-        // Мы добавили логику, чтобы employee_id брался из данных юзера
+        user_id: user.id, // Убедитесь, что в базе user.id это число
         employee_id: user.employee_id || null, 
         
-        site_name: document.getElementById('site_name').value,
-        work_description: document.getElementById('work_description').value,
-        start_time: document.getElementById('start_time').value,
-        end_time: document.getElementById('end_time').value,
-        materials_used: document.getElementById('materials_used').value,
-        defects_found: document.getElementById('defects_found').value,
-        conclusion: document.getElementById('conclusion').value,
-        
-        // Дополнительные поля для совместимости
-        location: document.getElementById('site_name').value,
+        site_name: document.getElementById('site_name')?.value || '',
+        work_description: document.getElementById('work_description')?.value || '',
+        start_time: document.getElementById('start_time')?.value || new Date().toISOString(),
+        end_time: document.getElementById('end_time')?.value || new Date().toISOString(),
+        materials_used: document.getElementById('materials_used')?.value || '',
+        defects_found: document.getElementById('defects_found')?.value || '',
+        conclusion: document.getElementById('conclusion')?.value || '',
+        location: document.getElementById('site_name')?.value || '',
         is_completed: true
     };
 
-    console.log("📦 Данные к отправке:", data);
+    console.log("  Данные к отправке:", data);
 
     try {
         // 5. Отправляем запрос на сервер
         const response = await fetch('/api/survey', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
         });
 
+        // Считываем ответ
         const result = await response.json();
 
-        if (response.ok && (result.status === 'success' || result.id)) {
-            // 6. Успешное завершение
+        // 6. Проверяем результат
+        if (response.ok) {
             alert('Акт технического обслуживания успешно сохранен!');
             
             // Закрываем модальное окно
-            if (document.getElementById('surveyModal')) {
-                document.getElementById('surveyModal').classList.remove('show');
-            }
+            const modal = document.getElementById('surveyModal');
+            if (modal) modal.classList.remove('show');
             
-            // Сбрасываем форму
-            e.target.reset();
+            // Сбрасываем форму (e.target - это сама форма, если событие вызвано через onsubmit)
+            if (e.target && typeof e.target.reset === 'function') {
+                e.target.reset();
+            }
 
-            // Обновляем списки (чтобы статус сменился на "Выполнено")
+            // Обновляем интерфейс
             if (typeof loadRecent === 'function') loadRecent();
             if (typeof loadHistory === 'function') loadHistory();
             
         } else {
-            // Ошибка от сервера
             console.error("Ошибка сервера:", result);
-            alert('Ошибка при сохранении: ' + (result.message || result.error || 'Неизвестная ошибка'));
+            alert('Ошибка при сохранении: ' + (result.error || 'Неизвестная ошибка сервера'));
         }
     } catch (err) {
-        // Ошибка сети или выполнения скрипта
         console.error("Критическая ошибка:", err);
-        alert('Ошибка сети: Не удалось связаться с сервером. Попробуйте позже.');
+        alert('Ошибка сети: Не удалось связаться с сервером.');
     }
 }
-
 function switchTab(tabId) {
     // Скрываем все секции и убираем активные классы у кнопок
     document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
