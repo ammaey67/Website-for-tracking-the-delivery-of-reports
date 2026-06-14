@@ -67,7 +67,9 @@ async function searchDevice() {
     
     try {
         // Делаем один запрос к новому эндпоинту
-        const results = await fetch(`/api/search?search=${q}`).then(r => r.json());
+        const raw = await fetch(`/api/search?search=${q}`).then(r => r.json());
+        // Защита: сервер может вернуть объект с ошибкой вместо массива
+        const results = Array.isArray(raw) ? raw : [];
 
         const tbody = document.getElementById('search-results');
         
