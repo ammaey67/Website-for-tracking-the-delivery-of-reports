@@ -542,20 +542,34 @@ def get_device_history(device_id: int, years: int = 3):
 # ========================
 
 def update_survey_table():
-    """Добавить недостающие колонки в survey"""
     conn = get_db_connection()
     cur = conn.cursor()
-    
     try:
-        # Проверить и добавить колонки если их нет
-        cur.execute("""
-            ALTER TABLE survey 
-            ADD COLUMN IF NOT EXISTS is_completed BOOLEAN DEFAULT FALSE,
-            ADD COLUMN IF NOT EXISTS location VARCHAR(255)
-        """)
+        # Добавляем все нужные колонки, которых может не быть
+        columns = [
+            "device_type VARCHAR(50)",
+            "employee_id INTEGER",
+            "assigned_employee_id INTEGER",
+            "conclusion TEXT",
+            "site_name VARCHAR(255)",
+            "work_description TEXT",
+            "materials_used TEXT",
+            "defects_found TEXT",
+            "start_time TIMESTAMP",
+            "end_time TIMESTAMP",
+            "is_completed BOOLEAN DEFAULT FALSE",
+            "location VARCHAR(255)"
+        ]
+        
+        for col in columns:
+            try:
+                cur.execute(f"ALTER TABLE survey ADD COLUMN IF NOT EXISTS {col}")
+            except Exception as e:
+                print(f"Колонка уже существует или ошибка: {e}")
+        
         conn.commit()
     except Exception as e:
-        print(f"⚠️ Ошибка при обновлении таблицы: {e}")
+        print(f"Ошибка обновления таблицы: {e}")
     finally:
         cur.close()
         conn.close()
