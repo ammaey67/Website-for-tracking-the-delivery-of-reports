@@ -996,6 +996,9 @@ async function saveSurvey(e) {
     
     // Проверяем, авторизован ли юзер
     const user = JSON.parse(localStorage.getItem('user'));
+    const data = {
+        user_id: user.id, // ПРОВЕРЬТЕ ЭТУ СТРОКУ
+        component_id: selectedDevice.id,
     if (!user) {
         alert("Ошибка: вы не авторизованы!");
         return;
@@ -1031,7 +1034,8 @@ async function saveSurvey(e) {
             // Очищаем форму
             e.target.reset(); 
             // Если есть функция обновления истории - вызываем
-            if (typeof loadHistory === 'function') loadHistory();
+            if (typeof loadUserSurveys === 'function') {
+            loadUserSurveys(); 
         } else {
             alert('Ошибка сервера: ' + res.error);
         }
