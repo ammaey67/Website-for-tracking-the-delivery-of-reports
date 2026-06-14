@@ -446,25 +446,7 @@ function executeLogout() {
     window.location.href = '/login';
 }
 
-function onQRScanned(data) {
-    currentComponent = data;
-    
-    const resultDiv = document.getElementById('scan-result');
-    const componentDiv = document.getElementById('scannedInfo');
-    
-    const deviceTypeIcon = data.device_type === 'pc' ? 'ПК' : 
-                          data.device_type === 'monitor' ? 'Монитор' : 
-                          data.device_type === 'printer' ? 'Принтер' : '❓';
-    
-    componentDiv.innerHTML = `
-        <p><strong>Устройство:</strong> ${data.name}</p>
-        <p><strong>SD №:</strong> ${data.sd_number}</p>
-        <p><strong>Тип:</strong> ${deviceTypeIcon}</p>
-    `;
-    
-    resultDiv.style.display = 'block';
-    showMobileToast('QR код отсканирован!', 'success');
-}
+// onQRScanned определена ниже (версия с isProcessing защитой от двойного срабатывания)
 
 async function showFormTab() {
     console.log("Попытка открытия формы. Данные:", currentComponent);
@@ -568,10 +550,14 @@ function onQRScanned(data) {
 }
 
 function mobileLogout() {
-    if (confirm("Вы действительно хотите выйти из аккаунта?")) {
-        localStorage.removeItem('user');
-        window.location.href = '/login';
-    }
+    // confirm() заблокирован в некоторых мобильных браузерах (PWA / WebView)
+    localStorage.removeItem('user');
+    window.location.href = '/login';
+}
+
+function executeLogout() {
+    localStorage.removeItem('user');
+    window.location.href = '/login';
 }
 
 // ========================
