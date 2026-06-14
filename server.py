@@ -1012,7 +1012,7 @@ def generate_qr(data: dict):
             INSERT INTO qr_code (component_id, qr_data, file_path)
             VALUES (%s, %s, %s)
             RETURNING id
-        """, (device_id, qr_data, "base64_data")) # Пометим, что это не файл
+        """, (device_id, qr_data, data_url)) 
         
         result = cur.fetchone()
         if not result:
