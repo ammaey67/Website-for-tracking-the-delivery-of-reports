@@ -11,6 +11,9 @@ from pathlib import Path
 import uuid
 import os
 import shutil
+import io
+import base64
+import traceback
 from fastapi.responses import RedirectResponse
 from fastapi.responses import FileResponse
 import shutil # для архивации при выгрузке
@@ -974,45 +977,42 @@ def delete_printer(printer_id: int):
 # ========================
 # API: QR КОДЫ
 # ========================
-
-import io
-import base64
-
 @app.post("/api/generate-qr")
 def generate_qr(data: dict):
-    device_type = data.get("device_type")
-    device_id = data.get("device_id")
-    sd_number = data.get("sd_number")
-    name = data.get("name")
-    
-    qr_data = json.dumps({
-        "device_type": device_type,
-        "device_id": device_id,
-        "sd_number": sd_number,
-        "name": name,
-        "timestamp": datetime.now().isoformat()
-    }, ensure_ascii=False)
-    
     try:
+        device_type = data.get("device_type")
+        device_id = data.get("device_id")
+        sd_number = data.get("sd_number")
+        name = data.get("name")
+        
+        qr_data = json.dumps({
+            "device_type": device_type,
+            "device_id": device_id,
+            "sd_number": sd_number,
+            "name": name,
+            "timestamp": datetime.now().isoformat()
+        }, ensure_ascii=False)
+        
+        # 1. Генерация QR
         qr = qrcode.QRCode(version=1, box_size=10, border=4)
         qr.add_data(qr_data)
         qr.make(fit=True)
         img = qr.make_image(fill_color="black", back_color="white")
         
-        # Сохраняем картинку в оперативную память
+        # 2. В Base64
         buffered = io.BytesIO()
         img.save(buffered, format="PNG")
         img_str = base64.b64encode(buffered.getvalue()).decode()
         data_url = f"data:image/png;base64,{img_str}"
         
-        # Сохраняем в БД как "memory://..." чтобы фронтенд понимал, что это не файл
+        # 3. Сохранение в БД
         conn = get_db_connection()
         cur = conn.cursor()
         cur.execute("""
             INSERT INTO qr_code (component_id, qr_data, file_path)
             VALUES (%s, %s, %s)
             RETURNING id
-        """, (device_id, qr_data, "memory")) # Сохраняем метку "memory"
+        """, (device_id, qr_data, "base64_data")) # Пометим, что это не файл
         
         qr_id = cur.fetchone()[0]
         conn.commit()
@@ -1021,12 +1021,15 @@ def generate_qr(data: dict):
         
         return JSONResponse({
             "qr_id": qr_id,
-            "qr_url": data_url, # Отправляем саму картинку
+            "qr_url": data_url,
             "status": "success"
         })
     except Exception as e:
-        print(f"Ошибка генерации QR: {e}")
-        return JSONResponse({"error": str(e), "status": "error"}, status_code=400)
+        # ВАЖНО: это выведет реальную ошибку в логи Render
+        err_msg = str(e)
+        print(f"КРИТИЧЕСКАЯ ОШИБКА: {err_msg}")
+        traceback.print_exc() 
+        return JSONResponse({"error": err_msg, "status": "error"}, status_code=500)
 
 @app.get("/api/qrcodes")
 def get_all_qrcodes():
