@@ -1014,7 +1014,10 @@ def generate_qr(data: dict):
             RETURNING id
         """, (device_id, qr_data, "base64_data")) # Пометим, что это не файл
         
-        qr_id = cur.fetchone()[0]
+        result = cur.fetchone()
+        if not result:
+            raise Exception("Ошибка при получении ID из базы данных (запрос не вернул результат)")
+        qr_id = result['id']
         conn.commit()
         cur.close()
         conn.close()
