@@ -578,7 +578,7 @@ async function loadQRCodes() {
                     </div>
                     
                     <div class="qr-image">
-                        <img src="${filePath}" alt="QR Code" onerror="this.src='/static/images/placeholder.png'">
+                        const imgSource = filePath === 'base64_data' ? '' : filePath;
                     </div>
 
                     <!-- НОВОЕ: Назначение сотрудника -->
