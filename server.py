@@ -18,37 +18,21 @@ from fastapi import Cookie
 from datetime import timedelta
 import zipfile # для архивации (опционально)
 from fastapi.middleware.cors import CORSMiddleware
+
 app = FastAPI()
-from sqlalchemy import create_engine
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 if not DATABASE_URL:
     DATABASE_URL = "postgresql://postgres:maksim8897@localhost:5432/postgres"
 
-# Для SQLAlchemy нужен формат postgresql+psycopg2://
-SQLALCHEMY_DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
-
-# Движок SQLAlchemy
-engine = create_engine(SQLALCHEMY_DATABASE_URL)
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-Base = declarative_base()
-
-app = FastAPI()
-
-# 2. ОДНА функция для работы с чистым psycopg2 (для ваших функций с курсорами)
-def get_db_connection():
-    clean_url = DATABASE_URL.split('?')[0]
-    return psycopg2.connect(clean_url, cursor_factory=RealDictCursor)
-
-# 3. Функция для FastAPI DI (Dependency Injection), если нужно работать через SQLAlchemy
 def get_db():
-    db = SessionLocal()
+    # Берем только часть URL до знака '?'
+    db_url = DATABASE_URL.split('?')[0] 
+    conn = psycopg2.connect(db_url)
     try:
-        yield db
+        yield conn
     finally:
-        db.close()
+        conn.close()
 
 
 # CORS
