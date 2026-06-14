@@ -248,7 +248,36 @@ def get_printers(search: str = ""):
     conn.close()
     return JSONResponse([dict(p) for p in res])
 
-
+@app.get("/api/search")
+def search_all_devices(search: str = ""):
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
+    try:
+        # Мы объединяем результаты из 3 таблиц
+        # Важно: выбираем одинаковые поля (id, name, sd_number, etc)
+        # Если колонок нет в какой-то таблице, ставим NULL
+        query = """
+            SELECT id, name, sd_number, cabinet, responsible_person, inventory_number, 'pc' as type, 'ПК' as type_name
+            FROM pc WHERE name ILIKE %s OR sd_number ILIKE %s OR cabinet ILIKE %s
+            UNION ALL
+            SELECT id, name, sd_number, cabinet, responsible_person, inventory_number, 'monitor' as type, 'Монитор' as type_name
+            FROM monitor WHERE name ILIKE %s OR sd_number ILIKE %s OR cabinet ILIKE %s
+            UNION ALL
+            SELECT id, name, sd_number, cabinet, responsible_person, inventory_number, 'printer' as type, 'Принтер' as type_name
+            FROM printer WHERE name ILIKE %s OR sd_number ILIKE %s OR cabinet ILIKE %s
+        """
+        # Повторяем параметры для каждого блока (3 блока по 3 параметра)
+        params = [f"%{search}%", f"%{search}%", f"%{search}%"] * 3
+        
+        cur.execute(query, params)
+        return JSONResponse(cur.fetchall())
+    except Exception as e:
+        print(f"❌ Ошибка поиска: {e}")
+        return JSONResponse({"error": str(e)}, status_code=500)
+    finally:
+        cur.close()
+        conn.close()
+        
 # Запись факта "сканирования" (выбора устройства пользователем)
 @app.post("/api/user/log-scan")
 async def log_user_scan(data: dict):
