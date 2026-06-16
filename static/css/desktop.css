@@ -2299,50 +2299,24 @@ body {
 }
 
 
-/* Центрирование модального окна */
-.modal-overlay {
-    display: none; /* Скрыто по умолчанию */
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.5); /* Затемнение фона */
-    z-index: 9999;
-    align-items: center; /* Центрирует по вертикали */
-    justify-content: center; /* Центрирует по горизонтали */
-}
+/* Принудительная центровка для любого устройства */
+@media screen and (max-width: 600px) {
+    .modal-overlay.show {
+        display: flex !important;
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        align-items: center !important; /* Вертикальный центр */
+        justify-content: center !important; /* Горизонтальный центр */
+        padding: 10px !important;
+        background: rgba(46, 17, 20, 0.6) !important;
+    }
 
-/* Этот класс добавляется JS-функцией */
-.modal-overlay.show {
-    display: flex !important;
-}
-
-/* Оформление карточки */
-.modal-box {
-    background: #fff;
-    border-radius: 15px;
-    box-shadow: 0 5px 20px rgba(0,0,0,0.3);
-    overflow: hidden;
-    width: 90%; /* Адаптивность для мобильных */
-    max-width: 350px;
-}
-
-.modal-header {
-    padding: 15px 20px;
-    border-bottom: 1px solid #eee;
-    text-align: center;
-}
-
-.modal-footer {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.modal-footer button {
-    flex: 1; /* Кнопки делят ширину поровну */
-    padding: 10px;
-    border-radius: 8px;
-    cursor: pointer;
+    .modal-box {
+        margin: 0 !important;
+        transform: none !important; /* Отключаем лишние анимации, если они мешают */
+        max-height: 80vh !important;
+    }
 }
