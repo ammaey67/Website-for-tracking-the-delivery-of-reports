@@ -6,15 +6,12 @@ let activeFormComponent = null;
 let track = null;
 let isProcessing = false; 
 
-// Во вкладке Reporting
 async function loadStats() {
-    // Получаем расширенную историю всех ТО
-    const response = await fetch('/api/admin/all-surveys'); // Нужно создать этот эндпоинт
+    const response = await fetch('/api/admin/all-surveys');
     const surveys = await response.json();
     
     const tbody = document.getElementById('stats-body');
     tbody.innerHTML = surveys.map(s => {
-        // Проверяем, совпадает ли назначенный с исполнителем
         const isMatch = s.assigned_name === s.performer_name;
         const assignedDisplay = s.assigned_name 
             ? s.assigned_name 
@@ -37,9 +34,8 @@ async function loadStats() {
     }).join('');
 }
 
-// Функция для кнопок автоответов
 function setVal(fieldId, text) {
-    console.log("Нажат автоответ для:", fieldId); // Для отладки
+    console.log("Нажат автоответ для:", fieldId);
     const field = document.getElementById(fieldId);
     if (field) {
         if (field.value.trim() !== "") {
@@ -47,19 +43,17 @@ function setVal(fieldId, text) {
         } else {
             field.value = text;
         }
-        field.focus(); // Возвращаем фокус на поле
+        field.focus(); 
     } else {
         console.error("Поле не найдено:", fieldId);
     }
 }
 
-// Перед открытием любой формы сбрасываем время на текущее
 function resetFormTime() {
     const now = new Date().toISOString().slice(0, 16);
     document.getElementById('start_time').value = now;
     document.getElementById('end_time').value = now;
 }
-// Выгрузка в папку
 async function runExport() {
     if(!confirm("Начать выгрузку всех данных в папку сервера?")) return;
     
@@ -71,7 +65,6 @@ async function runExport() {
     }
 }
 
-// Работа с историей
 let currentHistoryDeviceId = null;
 
 async function openHistory(deviceId) {
@@ -149,7 +142,6 @@ async function apiCall(url, method = 'GET', data = null) {
 // ========================
 
 function switchMobileTab(tab) {
-    // Проверить - активна ли форма
     if (tab !== 'form' && activeFormComponent) {
         if (!confirm('У вас есть незавершенный опрос. Вы уверены что хотите его отменить?')) {
             return;
@@ -199,17 +191,14 @@ function switchScanMode(mode) {
 // СОХРАНЕННЫЕ QR КОДЫ
 // ========================
 
-// Заменяем старую функцию loadSavedQRCodes
 async function loadSavedQRCodes() {
     try {
         const user = JSON.parse(localStorage.getItem('user'));
         if (!user) return;
 
-        // Запрашиваем только назначенные мне QR коды
         const qrcodes = await apiCall(`/api/user/${user.id}/assigned-qrs`);
         const container = document.getElementById('savedQRCodes');
         
-        // Меняем заголовок в HTML динамически (опционально)
         const header = document.querySelector('#savedQRMode h3');
         if(header) header.textContent = "Назначенные мне устройства";
 
@@ -227,7 +216,6 @@ async function loadSavedQRCodes() {
                                   qr.device_type === 'monitor' ? 'Монитор' : 
                                   qr.device_type === 'printer' ? 'Принтер' : '❓';
             
-            // Превращаем данные обратно в формат, который понимает форма ТО
             const qrDataForSurvey = JSON.stringify({
                 device_type: qr.device_type,
                 device_id: qr.device_id,
@@ -257,11 +245,9 @@ async function loadSavedQRCodes() {
     }
 }
 
-// Функция для выбора назначенного QR
-// Внутри selectAssignedQR (или там, где вы кликаете на задание)
 function selectAssignedQR(encodedData) {
     const data = JSON.parse(decodeURIComponent(encodedData));
-    currentComponent = data; // Здесь уже должен быть .cabinet из API
+    currentComponent = data;
     
     showFormTab();
 }
@@ -296,13 +282,13 @@ async function startScanner() {
         const stream = await navigator.mediaDevices.getUserMedia({
             video: { 
                 facingMode: "environment",
-                width: { ideal: 1920 }, // Запрашиваем высокое разрешение
+                width: { ideal: 1920 },
                 height: { ideal: 1920 } 
             }
         });
         
         videoStream = stream;
-        track = stream.getVideoTracks()[0]; // Сохраняем трек для управления фонариком
+        track = stream.getVideoTracks()[0];
         const video = document.getElementById('video');
         video.srcObject = stream;
         scannerActive = true;
@@ -314,7 +300,6 @@ async function startScanner() {
     }
 }
 
-// Улучшенная функция сканирования
 function scanTick() {
     if (!scannerActive) return;
 
@@ -340,14 +325,13 @@ function scanTick() {
             onQRScanned(data);
         } catch (e) {
             console.error("Ошибка парсинга JSON из QR");
-            requestAnimationFrame(scanTick); // Продолжаем искать, если JSON битый
+            requestAnimationFrame(scanTick);
         }
     } else {
-        requestAnimationFrame(scanTick); // Продолжаем искать
+        requestAnimationFrame(scanTick); 
     }
 }
 
-// Включение фонарика
 async function toggleFlash() {
     if (!track) return;
     try {
@@ -363,14 +347,11 @@ async function toggleFlash() {
 
 function handleRawTextCode(text) {
     alert("Распознан текст: " + text);
-    // Здесь можно логику: если в тексте есть ID, искать его
+
 }
 
-// Что делать после успешного сканирования
 async function handleScannedData(data) {
-    stopScanner(); // Выключаем камеру
-    
-    // Записываем данные в глобальную переменную
+    stopScanner();
     currentComponent = {
         device_id: data.device_id,
         device_type: data.device_type,
@@ -378,17 +359,15 @@ async function handleScannedData(data) {
         sd_number: data.sd_number
     };
 
-    // Пытаемся получить доп. инфо (например кабинет) с сервера перед открытием формы
     const user = JSON.parse(localStorage.getItem('user'));
     try {
-        // Опционально: создаем черновик ТО сразу при сканировании
         await apiCall('/api/survey/start', 'POST', {
             user_id: user.id,
             device_id: data.device_id
         });
     } catch (e) {}
 
-    showFormTab(); // Мгновенно открываем форму
+    showFormTab();
     showMobileToast('Устройство распознано!');
 }
 
@@ -441,17 +420,29 @@ function scanQRCode() {
     checkQR();
 }
 
+function openModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.classList.add('show');
+    }
+}
+
+function closeModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) {
+        modal.classList.remove('show');
+    }
+}
+
 function executeLogout() {
     localStorage.removeItem('user');
     window.location.href = '/login';
 }
 
-// onQRScanned определена ниже (версия с isProcessing защитой от двойного срабатывания)
 
 async function showFormTab() {
     console.log("Попытка открытия формы. Данные:", currentComponent);
 
-    // 1. Проверяем наличие данных
     if (!currentComponent) {
         console.warn("Данные отсутствуют, переход невозможен");
         const formCont = document.getElementById('formContainer');
@@ -462,16 +453,13 @@ async function showFormTab() {
         return; 
     }
     
-    // 2. Устанавливаем активный компонент
     activeFormComponent = currentComponent;
     
-    // 3. Управляем видимостью
     const formCont = document.getElementById('formContainer');
     const noMsg = document.getElementById('noFormMessage');
     if (formCont) formCont.style.display = 'block';
     if (noMsg) noMsg.style.display = 'none';
     
-    // 4. Заполняем информацию
     const nameEl = document.getElementById('form-device-name');
     const sdEl = document.getElementById('form-device-sd');
     const typeEl = document.getElementById('form-device-type');
@@ -487,9 +475,8 @@ async function showFormTab() {
         typeEl.innerHTML = typeIcon;
     }
     
-    // 5. Автозаполнение локации
     const siteInput = document.getElementById('site_name');
-    if (siteInput && !siteInput.value) { // Заполняем только если поле пустое
+    if (siteInput && !siteInput.value) {
         if (currentComponent.cabinet) {
             siteInput.value = "Каб. " + currentComponent.cabinet;
         } else {
@@ -502,13 +489,11 @@ async function showFormTab() {
         }
     }
     
-    // 6. Назначенный сотрудник
     const empNameEl = document.getElementById('form-employee-name');
     if (empNameEl) {
         empNameEl.textContent = currentComponent.employee_name || "Не назначен";
     }
     
-    // 7. Переключаем вкладку
     if (typeof switchMobileTab === 'function') {
         switchMobileTab('form');
     }
@@ -531,12 +516,10 @@ async function mobileLogin() {
     }
 }
 
-// При сканировании QR на мобилке:
 function onQRScanned(data) {
     if (isProcessing) return;
     isProcessing = true;
 
-    // ПРИНУДИТЕЛЬНО СОХРАНЯЕМ В ПАМЯТЬ
     currentComponent = data;
     localStorage.setItem('temp_device', JSON.stringify(data)); 
     
@@ -550,7 +533,6 @@ function onQRScanned(data) {
 }
 
 function mobileLogout() {
-    // confirm() заблокирован в некоторых мобильных браузерах (PWA / WebView)
     localStorage.removeItem('user');
     window.location.href = '/login';
 }
