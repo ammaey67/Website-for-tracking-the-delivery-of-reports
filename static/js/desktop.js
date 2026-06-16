@@ -788,27 +788,25 @@ function downloadQRById(filePath, sdNumber) {
     link.click();
 }
 
-function printQRById(filePath) {
-    // 1. Открываем новое окно
+function printQRById(base64Data) {
     const printWindow = window.open('', '_blank');
     
-    // 2. Формируем HTML с картинкой
     printWindow.document.write(`
         <html>
             <head>
-                <title>Печать QR-кода</title>
+                <title>Печать</title>
                 <style>
                     body { display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
                     img { max-width: 100%; }
                 </style>
             </head>
             <body>
-                <img src="${filePath}" onload="window.print(); window.close();">
+                <img src="${base64Data}" onload="window.print(); window.close();">
             </body>
         </html>
     `);
     
-    printWindow.document.close(); // Завершаем запись
+    printWindow.document.close();
 }
 
 function downloadQR() {
