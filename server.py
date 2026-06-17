@@ -1360,22 +1360,17 @@ def search_employees(q: str = ""):
 
 @app.get("/api/filters/pc")
 def get_pc_filters():
-    import traceback
+    conn = get_db_connection()
+    cur = conn.cursor()
     try:
-        conn = get_db_connection()
-        cur = conn.cursor()
+        cur.execute("SELECT DISTINCT memory FROM pc WHERE memory IS NOT NULL AND memory != '' AND memory != '-' ORDER BY memory")
+        memories = [row['memory'] for row in cur.fetchall()]  # было row[0]
         
-        cur.execute("SELECT DISTINCT memory FROM pc WHERE memory IS NOT NULL AND memory != '' ORDER BY memory")
-        memories = [row[0] for row in cur.fetchall()]
+        cur.execute("SELECT DISTINCT disk FROM pc WHERE disk IS NOT NULL AND disk != '' AND disk != '-' ORDER BY disk")
+        disks = [row['disk'] for row in cur.fetchall()]  # было row[0]
         
-        cur.execute("SELECT DISTINCT disk FROM pc WHERE disk IS NOT NULL AND disk != '' ORDER BY disk")
-        disks = [row[0] for row in cur.fetchall()]
-        
-        cur.execute("SELECT DISTINCT windows FROM pc WHERE windows IS NOT NULL AND windows != '' ORDER BY windows")
-        windows_versions = [row[0] for row in cur.fetchall()]
-        
-        cur.close()
-        conn.close()
+        cur.execute("SELECT DISTINCT windows FROM pc WHERE windows IS NOT NULL AND windows != '' AND windows != '-' ORDER BY windows")
+        windows_versions = [row['windows'] for row in cur.fetchall()]  # было row[0]
         
         return JSONResponse({
             "memory": memories,
@@ -1383,10 +1378,12 @@ def get_pc_filters():
             "windows": windows_versions
         })
     except Exception as e:
-        error_text = traceback.format_exc()
-        print("FILTER ERROR:", error_text)
-        # Возвращаем ошибку в браузер чтобы увидеть её
-        return JSONResponse({"error": str(e), "detail": error_text}, status_code=200)
+        import traceback
+        print("FILTER ERROR:", traceback.format_exc())
+        return {"memory": [], "disk": [], "windows": []}
+    finally:
+        cur.close()
+        conn.close()
 # ========================
 # API: СОТРУДНИКИ
 # ========================
