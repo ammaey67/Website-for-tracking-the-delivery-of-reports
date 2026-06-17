@@ -347,24 +347,30 @@ async function apiCall(url, method = 'GET', data = null) {
 async function loadFilters(type) {
     if (type !== 'pc') return;
     
-    const filters = await apiCall('/api/filters/pc');
-    console.log("Данные для фильтров получены:", filters);
+    try {
+        const filters = await apiCall('/api/filters/pc');
+        console.log("Фильтры получены:", filters);
 
-    const memorySelect = document.getElementById('filter-memory');
-    const diskSelect = document.getElementById('filter-disk');
-    const windowsSelect = document.getElementById('filter-windows');
+        const memorySelect = document.getElementById('filter-memory');
+        const diskSelect = document.getElementById('filter-disk');
+        const windowsSelect = document.getElementById('filter-windows');
 
-    if (memorySelect && filters.memory) {
-        memorySelect.innerHTML = '<option value="Все">Все</option>' + 
-            filters.memory.map(v => `<option value="${v}">${v}</option>`).join('');
-    }
-    if (diskSelect && filters.disk) {
-        diskSelect.innerHTML = '<option value="Все">Все</option>' + 
-            filters.disk.map(v => `<option value="${v}">${v}</option>`).join('');
-    }
-    if (windowsSelect && filters.windows) {
-        windowsSelect.innerHTML = '<option value="Все">Все</option>' + 
-            filters.windows.map(v => `<option value="${v}">${v}</option>`).join('');
+        console.log("Элементы:", memorySelect, diskSelect, windowsSelect);
+
+        if (memorySelect && filters.memory && filters.memory.length > 0) {
+            memorySelect.innerHTML = '<option value="Все">Все</option>' + 
+                filters.memory.map(v => `<option value="${v}">${v}</option>`).join('');
+        }
+        if (diskSelect && filters.disk && filters.disk.length > 0) {
+            diskSelect.innerHTML = '<option value="Все">Все</option>' + 
+                filters.disk.map(v => `<option value="${v}">${v}</option>`).join('');
+        }
+        if (windowsSelect && filters.windows && filters.windows.length > 0) {
+            windowsSelect.innerHTML = '<option value="Все">Все</option>' + 
+                filters.windows.map(v => `<option value="${v}">${v}</option>`).join('');
+        }
+    } catch(e) {
+        console.error("Ошибка loadFilters:", e);
     }
 }
 
