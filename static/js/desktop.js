@@ -162,7 +162,7 @@ async function loadGlobalHistory() {
         // 3. Отрисовка таблицы (7 колонок)
         tbody.innerHTML = surveys.map(s => {
             const isMatch = s.assigned_name === s.performer_name;
-            const date = s.created_at ? new Date(s.created_at).toLocaleString('ru-RU') : '-';
+            const date = (s.end_time || s.start_time) ? new Date(s.end_time || s.start_time).toLocaleString('ru-RU') : '-';
             
             // Подготовка данных для кнопки "Глаз"
             const reportData = JSON.stringify(s).replace(/"/g, '&quot;');
