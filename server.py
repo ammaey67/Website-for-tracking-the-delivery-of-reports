@@ -1360,29 +1360,33 @@ def search_employees(q: str = ""):
 
 @app.get("/api/filters/pc")
 def get_pc_filters():
-    conn = get_db_connection()
-    cur = conn.cursor()
-    # УБРАЛИ try/except чтобы увидеть реальную ошибку
-    cur.execute("SELECT DISTINCT memory FROM pc WHERE memory IS NOT NULL AND memory != '' AND memory != '-' ORDER BY memory")
-    memories = [row[0] for row in cur.fetchall()]
-    
-    cur.execute("SELECT DISTINCT disk FROM pc WHERE disk IS NOT NULL AND disk != '' AND disk != '-' ORDER BY disk")
-    disks = [row[0] for row in cur.fetchall()]
-    
-    cur.execute("SELECT DISTINCT windows FROM pc WHERE windows IS NOT NULL AND windows != '' AND windows != '-' ORDER BY windows")
-    windows_versions = [row[0] for row in cur.fetchall()]
-    
-    cur.close()
-    conn.close()
-    
-    print(f"FILTERS: memory={memories}, disk={disks}, windows={windows_versions}")
-    
-    return JSONResponse({
-        "memory": memories,
-        "disk": disks,
-        "windows": windows_versions
-    })
-
+    import traceback
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        
+        cur.execute("SELECT DISTINCT memory FROM pc WHERE memory IS NOT NULL AND memory != '' ORDER BY memory")
+        memories = [row[0] for row in cur.fetchall()]
+        
+        cur.execute("SELECT DISTINCT disk FROM pc WHERE disk IS NOT NULL AND disk != '' ORDER BY disk")
+        disks = [row[0] for row in cur.fetchall()]
+        
+        cur.execute("SELECT DISTINCT windows FROM pc WHERE windows IS NOT NULL AND windows != '' ORDER BY windows")
+        windows_versions = [row[0] for row in cur.fetchall()]
+        
+        cur.close()
+        conn.close()
+        
+        return JSONResponse({
+            "memory": memories,
+            "disk": disks,
+            "windows": windows_versions
+        })
+    except Exception as e:
+        error_text = traceback.format_exc()
+        print("FILTER ERROR:", error_text)
+        # Возвращаем ошибку в браузер чтобы увидеть её
+        return JSONResponse({"error": str(e), "detail": error_text}, status_code=200)
 # ========================
 # API: СОТРУДНИКИ
 # ========================
