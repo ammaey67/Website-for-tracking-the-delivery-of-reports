@@ -270,13 +270,12 @@ function toggleFilters(type) {
     const block = document.getElementById(`filters-${type}`);
     if (!block) return;
 
-    // Проверяем, скрыт ли блок сейчас
-    const isHidden = window.getComputedStyle(block).display === 'none';
+    const isHidden = block.style.display === 'none' || block.style.display === '';
 
     if (isHidden) {
-        block.style.setProperty("display", "grid", "important"); // Показываем
+        block.style.setProperty("display", "grid", "important");
     } else {
-        block.style.setProperty("display", "none", "important"); // Скрываем
+        block.style.setProperty("display", "none", "important");
     }
 }
 
