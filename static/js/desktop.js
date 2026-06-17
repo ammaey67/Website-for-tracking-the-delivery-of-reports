@@ -372,13 +372,15 @@ async function loadFilters(type) {
 async function filterTable(type) {
     if (type !== 'pc') return;
 
-    const search = document.getElementById('search-pcs').value;
-    const memory = document.getElementById('filter-memory').value;
-    const disk = document.getElementById('filter-disk').value;
-    const windows = document.getElementById('filter-windows').value;
+    const search = document.getElementById('search-pcs')?.value || '';
+    const memory = document.getElementById('filter-memory')?.value;
+    const disk = document.getElementById('filter-disk')?.value;
+    const windows = document.getElementById('filter-windows')?.value;
 
-    // Формируем запрос
+    console.log("Фильтрация:", { memory, disk, windows });
+
     let url = `/api/pcs?search=${encodeURIComponent(search)}`;
+    
     if (memory && memory !== 'Все') url += `&memory=${encodeURIComponent(memory)}`;
     if (disk && disk !== 'Все') url += `&disk=${encodeURIComponent(disk)}`;
     if (windows && windows !== 'Все') url += `&windows=${encodeURIComponent(windows)}`;
@@ -387,11 +389,11 @@ async function filterTable(type) {
     const tbody = document.getElementById('tbody-pcs');
     
     if (!devices || devices.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center">Нет данных</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center">Нет данных по фильтру</td></tr>';
         return;
     }
     
-    tbody.innerHTML = devices.map(d => createTableRow(d, 'pc')).join('');
+    tbody.innerHTML = devices.map((d, i) => createTableRow(d, 'pc', i)).join('');
 }
 
 // ========================
