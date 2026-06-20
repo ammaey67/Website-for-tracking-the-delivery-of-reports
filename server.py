@@ -1424,9 +1424,12 @@ def create_survey(data: dict):
         u_res = cur.fetchone()
         performer_id = u_res['employee_id'] if u_res else None
 
-        # 2. Ищем ID самого QR-кода
-        cur.execute("SELECT id FROM qr_code WHERE component_id = %s AND qr_data LIKE %s LIMIT 1", 
-                    (comp_id, f"%{d_type}%"))
+        # 2. Ищем ID самого QR-кода (берём САМЫЙ СВЕЖИЙ, если их несколько на одно устройство)
+        cur.execute(
+            "SELECT id FROM qr_code WHERE component_id = %s AND qr_data LIKE %s "
+            "ORDER BY created_at DESC, id DESC LIMIT 1",
+            (comp_id, f"%{d_type}%")
+        )
         qr_res = cur.fetchone()
         qr_id = qr_res['id'] if qr_res else None
 
