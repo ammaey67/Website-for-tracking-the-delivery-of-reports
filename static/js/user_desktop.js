@@ -268,7 +268,6 @@ async function loadHistory() {
                         <span class="device-name">${s.device_name}</span>
                         <span class="device-meta">SD: ${s.sd_number} • ${s.site_name}</span>
                     </div>
-                    <div class="history-date">${new Date(s.created_at).toLocaleDateString()}</div>
                 </div>
                 <div class="history-body">
                     <p>
