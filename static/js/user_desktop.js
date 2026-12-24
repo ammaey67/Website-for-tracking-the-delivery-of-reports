@@ -15,9 +15,8 @@ function updateClock() {
     document.getElementById('clock').textContent = new Date().toLocaleTimeString();
 }
 
-// Функция для кнопок автоответов
 function setVal(fieldId, text) {
-    console.log("Нажат автоответ для:", fieldId); // Для отладки
+    console.log("Нажат автоответ для:", fieldId);
     const field = document.getElementById(fieldId);
     if (field) {
         if (field.value.trim() !== "") {
@@ -25,13 +24,12 @@ function setVal(fieldId, text) {
         } else {
             field.value = text;
         }
-        field.focus(); // Возвращаем фокус на поле
+        field.focus();
     } else {
         console.error("Поле не найдено:", fieldId);
     }
 }
 
-// Перед открытием любой формы сбрасываем время на текущее
 function resetFormTime() {
     const now = new Date().toISOString().slice(0, 16);
     document.getElementById('start_time').value = now;
@@ -42,19 +40,16 @@ function executeLogout() {
     localStorage.removeItem('user');
     window.location.href = '/login';
 }
-// Функция открытия модалки
 function openModal(id) {
     const modal = document.getElementById(id);
     if (modal) modal.classList.add('show');
 }
 
-// Функция закрытия модалки
 function closeModal(id) {
     const modal = document.getElementById(id);
     if (modal) modal.classList.remove('show');
 }
 
-// Функция выполнения выхода
 function executeLogout() {
     localStorage.removeItem('user');
     window.location.href = '/login';
@@ -66,9 +61,7 @@ async function searchDevice() {
     const q = encodeURIComponent(query);
     
     try {
-        // Делаем один запрос к новому эндпоинту
         const raw = await fetch(`/api/search?search=${q}`).then(r => r.json());
-        // Защита: сервер может вернуть объект с ошибкой вместо массива
         const results = Array.isArray(raw) ? raw : [];
 
         const tbody = document.getElementById('search-results');
@@ -103,7 +96,6 @@ async function searchDevice() {
 function openSurvey(id, name, type, sd, cabinet) {
     selectedDevice = { id, name, type, sd, cabinet };
     
-    // Автозаполнение кабинета
     const siteInput = document.getElementById('site_name');
     if (siteInput) {
         siteInput.value = cabinet ? "Каб. " + cabinet : "";
@@ -114,14 +106,13 @@ function openSurvey(id, name, type, sd, cabinet) {
     document.getElementById('start_time').value = now;
     document.getElementById('end_time').value = now;
     
-    // Логируем "сканирование"
     fetch('/api/user/log-scan', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({ user_id: currentUser.id, device_id: id, device_type: type })
     });
 
-    resetFormTime(); // сброс времени на текущее
+    resetFormTime();
     document.getElementById('surveyModal').classList.add('show');
 }
 
@@ -142,16 +133,12 @@ async function loadDrafts() {
 }
 
 function resumeSurvey(surveyId) {
-    // Открываем ту же модалку ТО, но подтягиваем в неё данные из базы по surveyId
-    // После нажатия "Сохранить" вызываем PUT /api/survey/{surveyId} с is_completed = true
 }
 
 async function handleFormSubmit(e) {
-    // 1. Останавливаем перезагрузку страницы
     e.preventDefault();
     console.log("  Запуск отправки отчета ТО...");
 
-    // 2. Получаем данные пользователя
     const userStr = localStorage.getItem('user');
     if (!userStr) {
         alert("Ошибка: Вы не авторизованы. Пожалуйста, войдите в систему заново.");
@@ -160,18 +147,15 @@ async function handleFormSubmit(e) {
     }
     const user = JSON.parse(userStr);
 
-    // 3. Проверяем наличие выбранного устройства
     if (!selectedDevice || !selectedDevice.id) {
         alert("Ошибка: Устройство не выбрано. Попробуйте открыть форму еще раз.");
         return;
     }
 
-    // 4. Собираем данные из полей формы
-    // Используем опциональную цепочку или значения по умолчанию для надежности
     const data = {
         component_id: selectedDevice.id,
         device_type: selectedDevice.type,
-        user_id: user.id, // Убедитесь, что в базе user.id это число
+        user_id: user.id,
         employee_id: user.employee_id || null, 
         
         site_name: document.getElementById('site_name')?.value || '',
@@ -188,30 +172,24 @@ async function handleFormSubmit(e) {
     console.log("  Данные к отправке:", data);
 
     try {
-        // 5. Отправляем запрос на сервер
         const response = await fetch('/api/survey', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
         });
 
-        // Считываем ответ
         const result = await response.json();
 
-        // 6. Проверяем результат
         if (response.ok) {
             alert('Акт технического обслуживания успешно сохранен!');
             
-            // Закрываем модальное окно
             const modal = document.getElementById('surveyModal');
             if (modal) modal.classList.remove('show');
             
-            // Сбрасываем форму (e.target - это сама форма, если событие вызвано через onsubmit)
             if (e.target && typeof e.target.reset === 'function') {
                 e.target.reset();
             }
 
-            // Обновляем интерфейс
             if (typeof loadRecent === 'function') loadRecent();
             if (typeof loadHistory === 'function') loadHistory();
             
@@ -225,19 +203,15 @@ async function handleFormSubmit(e) {
     }
 }
 function switchTab(tabId) {
-    // 1. Скрываем все секции
     document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
     
-    // 2. Показываем нужную
     const targetSection = document.getElementById(tabId);
     if (targetSection) targetSection.classList.add('active');
     
-    // 3. Активируем кнопку
     const targetNav = document.querySelector(`[data-tab="${tabId}"]`);
     if (targetNav) targetNav.classList.add('active');
 
-    // 4. Загружаем данные при переключении
     if (tabId === 'my-recent') loadRecent();
     if (tabId === 'my-history') loadHistory();
 }
@@ -314,13 +288,11 @@ async function loadRecent() {
         }
 
         grid.innerHTML = dataList.map(qr => {
-            // --- ОБЪЯВЛЯЕМ ПЕРЕМЕННЫЕ ПЕРЕД ИСПОЛЬЗОВАНИЕМ ---
             const typeIcon = qr.device_type === 'pc' ? '<i data-lucide="monitor"></i> ПК' : 
                              qr.device_type === 'monitor' ? '<i data-lucide="monitor-play"></i> Мон' : '<i data-lucide="printer"></i> Прн';
             
             const statusText = qr.status === 'completed' ? 'Выполнено' : 'Ожидает ТО';
             const statusColor = qr.status === 'completed' ? '#10b981' : '#f59e0b';
-            // ------------------------------------------------
 
             return `
                 <div class="qr-card">
