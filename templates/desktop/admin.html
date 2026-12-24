@@ -10,7 +10,6 @@
 </head>
 <body>
     <div class="app">
-        <!-- Боковая навигация -->
         <aside class="sidebar">
             <div class="sidebar-header">
                 <div class="logo-container">
@@ -66,18 +65,14 @@
             </div>
         </aside>
 
-        <!-- Главный контент -->
         <main class="main-content">
-            <!-- Топ бар -->
             <header class="top-bar">
                 <div class="top-bar-right">
                     <div class="clock" id="clock">12:00</div>
                 </div>
             </header>
 
-            <!-- Контент -->
             <div class="page-container">
-                <!-- ПК -->
                 <div id="pcs" class="page-section active">
                     <div class="section-header">
                         <div>
@@ -153,7 +148,6 @@
                     </div>
                 </div>
 
-                <!-- МОНИТОРЫ -->
                 <div id="monitors" class="page-section">
                     <div class="section-header">
                         <div>
@@ -197,7 +191,6 @@
                     </div>
                 </div>
 
-                <!-- ПРИНТЕРЫ -->
                 <div id="printers" class="page-section">
                     <div class="section-header">
                         <div>
@@ -241,7 +234,6 @@
                     </div>
                 </div>
 
-                <!-- QR КОДЫ -->
                 <div id="qrcodes" class="page-section">
                     <div class="section-header">
                         <div>
@@ -271,11 +263,9 @@
                             <p>Всего выполнено: <strong id="history-total-count">0</strong></p>
                         </div>
                     </div>
-                     <!-- ПАНЕЛЬ ФИЛЬТРОВ -->
                     <div class="history-controls" style="background: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border);">
                         <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end;">
                             
-                            <!-- По категории -->
                             <div class="filter-group">
                                 <label>Тип оборудования</label>
                                 <div class="btn-group">
@@ -286,7 +276,6 @@
                                 </div>
                             </div>
 
-                            <!-- Быстрые даты -->
                             <div class="filter-group">
                                 <label>Период</label>
                                 <div class="btn-group">
@@ -296,7 +285,6 @@
                                 </div>
                             </div>
 
-                            <!-- Своя дата -->
                             <div class="filter-group">
                                 <label>Выбор даты (с - по)</label>
                                 <div style="display: flex; gap: 5px; align-items: center;">
@@ -336,12 +324,10 @@
                     </div>
 
                     <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px;">
-                        <!-- ЛЕВО: Таблица сотрудников -->
                         <div class="table-container">
                             <div style="padding: 15px; border-bottom: 1px solid var(--border);">
                                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                                     <h3>Сотрудники (ФИО)</h3>
-                                    <!-- Кнопка только вызывает функцию, модалки тут больше нет -->
                                     <button class="btn btn-primary btn-sm" onclick="openAddEmployee()">+ Добавить</button>
                                 </div>
                                 <div class="search-box">
@@ -353,13 +339,11 @@
                                 <table class="data-table">
                                     <thead><tr><th>ФИО</th><th>ОТДЕЛ</th></tr></thead>
                                     <tbody id="employees-table">
-                                        <!-- Данные вставит JS -->
                                     </tbody>
                                 </table>
                             </div>
                         </div>
 
-                        <!-- ПРАВО: Таблица аккаунтов -->
                         <div class="table-container">
                             <div style="padding: 15px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
                                 <h3>Системные аккаунты</h3>
@@ -368,14 +352,12 @@
                             <table class="data-table">
                                 <thead><tr><th>ЛОГИН</th><th>КТО ЭТО</th></tr></thead>
                                 <tbody id="users-table">
-                                    <!-- Данные вставит JS -->
                                 </tbody>
                             </table>
                         </div>
                     </div>
                 </div>
 
-                <!-- МОДАЛКА ПРИВЯЗКИ (Assign) -->
                 <div id="assignUserModal" class="modal-overlay">
                     <div class="modal-box">
                         <div class="modal-header">
@@ -387,7 +369,6 @@
                             <div class="form-group">
                                 <label>Выберите человека из списка сотрудников:</label>
                                 <select id="assign_employee_id" class="form-input" style="width: 100%; padding: 10px;">
-                                    <!-- Сюда подгрузятся ФИО -->
                                 </select>
                             </div>
                             <div class="modal-footer">
@@ -399,7 +380,6 @@
             </div>
         </main>
     </div>
-    <!-- 1. Модалка добавления сотрудника -->
     <div id="addEmployeeModal" class="modal-overlay">
         <div class="modal-box">
             <div class="modal-header">
@@ -425,7 +405,6 @@
         </div>
     </div>
 
-    <!-- 2. Модалка создания аккаунта -->
     <div id="addUserModal" class="modal-overlay">
         <div class="modal-box">
             <div class="modal-header">
@@ -497,7 +476,6 @@
             </div>
         </div>
     </div>
-    <!-- МОДАЛЬНОЕ ОКНО - Добавить/Редактировать -->
     <div id="addEditModal" class="modal-overlay">
         <div class="modal-box">
             <div class="modal-header">
@@ -589,7 +567,6 @@
         </div>
     </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО - QR Код -->
     <div id="qrModal" class="modal-overlay">
         <div class="modal-box modal-qr-box">
             <div class="modal-header">
@@ -616,12 +593,10 @@
         </div>
     </div>
 
-    <!-- УВЕДОМЛЕНИЕ -->
     <div id="toast" class="toast"></div>
 
     <script src="/static/js/desktop.js"></script>
     <script>
-    // Инициализация иконок (вызывать после каждой отрисовки таблицы или загрузки страницы)
     function initIcons() {
         lucide.createIcons();
     }
