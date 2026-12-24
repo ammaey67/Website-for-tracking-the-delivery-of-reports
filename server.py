@@ -16,10 +16,10 @@ import base64
 import traceback
 from fastapi.responses import RedirectResponse
 from fastapi.responses import FileResponse
-import shutil # для архивации при выгрузке
+import shutil
 from fastapi import Cookie
 from datetime import timedelta
-import zipfile # для архивации (опционально)
+import zipfile
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
@@ -33,7 +33,6 @@ def get_db_connection():
     return psycopg2.connect(db_url, cursor_factory=RealDictCursor)
 
 
-# CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -42,26 +41,19 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Статические файлы
 Path("static").mkdir(exist_ok=True)
 Path("static/qrcodes").mkdir(exist_ok=True)
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 @app.get('/favicon.ico', include_in_schema=False)
 async def favicon():
-    # Если у вас есть файл favicon.ico в папке static, укажите путь к нему
-    # Если нет — просто возвращаем пустой ответ
     return FileResponse("static/favicon.ico") if os.path.exists("static/favicon.ico") else JSONResponse({})
 
-# ========================
-# 1. АВТОРИЗАЦИЯ
-# ========================
 
 @app.post("/api/login")
 async def login(data: dict):
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
-    # Берем ФИО из связанной таблицы employee
     cur.execute("""
         SELECT u.id, u.username, u.role, e.full_name 
         FROM users u
@@ -79,20 +71,17 @@ async def login(data: dict):
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # Разрешить запросы со всех адресов
+    allow_origins=["*"], 
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Получить или создать черновик при сканировании
 @app.post("/api/survey/start")
 async def start_survey(data: dict):
     conn = get_db_connection()
-    # Здесь используется RealDictCursor, поэтому fetchone() вернет словарь
     cur = conn.cursor(cursor_factory=RealDictCursor) 
     try:
-        # Проверяем существующий черновик
         cur.execute("""
             SELECT id FROM survey 
             WHERE user_id = %s AND component_id = %s AND is_completed = FALSE
@@ -102,7 +91,6 @@ async def start_survey(data: dict):
         if existing:
             return JSONResponse({"survey_id": existing['id'], "status": "exists"})
         
-        # Создаем новый
         cur.execute("""
             INSERT INTO survey (component_id, user_id, is_completed, start_time)
             VALUES (%s, %s, FALSE, NOW())
@@ -110,7 +98,6 @@ async def start_survey(data: dict):
         """, (data.get("device_id"), data.get("user_id")))
         
         res = cur.fetchone()
-        # ИСПРАВЛЕНИЕ ТУТ: обращаемся по имени ключа 'id'
         new_id = res['id'] 
         
         conn.commit()
@@ -123,7 +110,6 @@ async def start_survey(data: dict):
         cur.close()
         conn.close()
 
-# Обновить данные в черновике (автосохранение)
 @app.put("/api/survey/{survey_id}")
 async def update_survey(survey_id: int, data: dict):
     conn = get_db_connection()
@@ -148,7 +134,6 @@ async def update_survey(survey_id: int, data: dict):
         cur.close()
         conn.close()
 
-# Получить список всех черновиков пользователя (для ПК и мобилки)
 @app.get("/api/user/{user_id}/drafts")
 def get_user_drafts(user_id: int):
     conn = get_db_connection()
@@ -159,37 +144,26 @@ def get_user_drafts(user_id: int):
         JOIN pc p ON s.component_id = p.id
         WHERE s.user_id = %s AND s.is_completed = FALSE
     """, (user_id,))
-    # Примечание: тут нужно добавить JOIN для мониторов и принтеров через UNION, 
-    # либо упростить структуру таблиц. Для примера берем только ПК.
     return JSONResponse(cur.fetchall())
 
 
-# ========================
-# 2. ИСПРАВЛЕННЫЙ ПОИСК И ФИЛЬТРЫ (ПК)
-# ========================
-
-# --- ДЛЯ ПК ---
 @app.get("/api/pcs")
 def get_pcs(search: str = "", memory: str = "", disk: str = "", windows: str = ""):
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
-    
-    # 1. Базовый запрос (выбираем все колонки из вашего скриншота)
     query = "SELECT id, sd_number, inventory_number, name, memory, disk, windows, ip, mac, cabinet, responsible_person FROM pc WHERE 1=1"
     params = []
     
-    # 2. Поиск по Кабинету и ФИО (как вы просили ранее)
     if search:
         query += " AND (cabinet ILIKE %s OR responsible_person ILIKE %s)"
         params.extend([f"%{search}%", f"%{search}%"])
     
-    # 3. ФИЛЬТРЫ (используем точные названия из скриншота)
     if memory and memory != "Все":
         query += " AND memory = %s"
         params.append(memory)
         
     if disk and disk != "Все":
-        query += " AND disk = %s" # Теперь точно disk
+        query += " AND disk = %s"
         params.append(disk)
         
     if windows and windows != "Все":
@@ -206,19 +180,15 @@ def get_pcs(search: str = "", memory: str = "", disk: str = "", windows: str = "
         cur.close()
         conn.close()
 
-# --- ДЛЯ МОНИТОРОВ ---
 @app.get("/api/monitors")
 def get_monitors(search: str = ""):
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        # Простой запрос, который вернет всё, что есть
         query = "SELECT * FROM monitor WHERE 1=1"
         params = []
         
-        # Если поиск задан, используем только те колонки, которые ТОЧНО есть
         if search:
-            # ПОМЕНЯЙТЕ names на те колонки, которые есть в вашей таблице мониторов
             query += " AND (name ILIKE %s OR sd_number ILIKE %s)" 
             params.extend([f"%{search}%", f"%{search}%"])
             
@@ -227,12 +197,11 @@ def get_monitors(search: str = ""):
         return JSONResponse([dict(m) for m in res])
     except Exception as e:
         print(f"Ошибка в monitors: {e}")
-        return JSONResponse([], status_code=200) # Возвращаем пустой список, чтобы фронт не ломался
+        return JSONResponse([], status_code=200)
     finally:
         cur.close()
         conn.close()
 
-# --- ДЛЯ ПРИНТЕРОВ ---
 @app.get("/api/printers")
 def get_printers(search: str = ""):
     conn = get_db_connection()
@@ -253,8 +222,6 @@ def search_all_devices(search: str = ""):
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        # UNION ALL по трём таблицам. Для monitor и printer cabinet/responsible_person/inventory_number
-        # могут отсутствовать — используем COALESCE + приведение типов чтобы не падать.
         query = """
             SELECT
                 id,
@@ -301,9 +268,9 @@ def search_all_devices(search: str = ""):
             ORDER BY name
         """
         s = f"%{search}%"
-        params = [s, s, s, s,   # pc: name, sd_number, cabinet, responsible_person
-                  s, s,          # monitor: name, sd_number
-                  s, s, s, s]    # printer: name, sd_number, cabinet, responsible_person
+        params = [s, s, s, s,   
+                  s, s,         
+                  s, s, s, s]  
 
         cur.execute(query, params)
         rows = cur.fetchall()
@@ -311,12 +278,11 @@ def search_all_devices(search: str = ""):
     except Exception as e:
         print(f"❌ Ошибка поиска: {e}")
         import traceback; traceback.print_exc()
-        return JSONResponse([], status_code=200)   # возвращаем [] чтобы JS не падал на .map()
+        return JSONResponse([], status_code=200)   
     finally:
         cur.close()
         conn.close()
         
-# Запись факта "сканирования" (выбора устройства пользователем)
 @app.post("/api/user/log-scan")
 async def log_user_scan(data: dict):
     conn = get_db_connection()
@@ -335,13 +301,11 @@ async def log_user_scan(data: dict):
         cur.close()
         conn.close()
 
-# Получение списка устройств, которые сканировал юзер
 @app.get("/api/user/{user_id}/my-devices")
 def get_my_devices(user_id: int):
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        # Собираем уникальные устройства из таблицы сканов и приклеиваем инфу о них
         cur.execute("""
             SELECT DISTINCT ON (device_id, device_type) 
                 device_id, device_type, scanned_at 
@@ -366,20 +330,17 @@ def get_my_devices(user_id: int):
         cur.close()
         conn.close()
 
-# --- СОТРУДНИКИ ---
 @app.get("/api/admin/employees")
 def get_all_employees():
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        # Берем уникальных по ФИО и отделу
         cur.execute("SELECT DISTINCT ON (full_name, department) * FROM employee ORDER BY full_name")
         rows = cur.fetchall()
         
         result = []
         for r in rows:
             d = dict(r)
-            # Конвертируем любые даты/объекты в строку
             for k, v in d.items():
                 if hasattr(v, 'isoformat'): d[k] = v.isoformat()
                 elif v is None: d[k] = ""
@@ -408,7 +369,6 @@ async def add_employee(data: dict):
         cur.close()
         conn.close()
 
-# --- ПОЛЬЗОВАТЕЛИ ---
 @app.get("/api/admin/users")
 def get_system_users():
     conn = get_db_connection()
@@ -425,7 +385,6 @@ def get_system_users():
         result = []
         for r in rows:
             d = dict(r)
-            # Конвертируем любые даты в строку
             for k, v in d.items():
                 if hasattr(v, 'isoformat'): d[k] = v.isoformat()
             result.append(d)
@@ -456,7 +415,6 @@ async def create_user(data: dict):
         cur.close()
         conn.close()
 
-# Маршрут для привязки пользователя к сотруднику
 @app.put("/api/admin/users/{user_id}/assign")
 async def assign_user_to_employee(user_id: int, data: dict):
     conn = get_db_connection()
@@ -477,16 +435,12 @@ async def assign_user_to_employee(user_id: int, data: dict):
         cur.close()
         conn.close()
 
-# ========================
-# 3. ОТЧЕТНОСТЬ И СТАТИСТИКА
-# ========================
 
 @app.get("/api/reports/stats")
 def get_stats():
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     
-    # Считаем сколько ТО сделал каждый юзер
     cur.execute("""
         SELECT u.full_name, COUNT(s.id) as total_surveys
         FROM users u
@@ -498,15 +452,11 @@ def get_stats():
     conn.close()
     return JSONResponse([dict(s) for s in stats])
 
-# ========================
-# АДМИН: СТАТИСТИКА
-# ========================
 @app.get("/api/admin/stats")
 def get_admin_stats():
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        # Статистика по пользователям: кто сколько ТО провел
         cur.execute("""
             SELECT u.full_name, COUNT(s.id) as total_surveys
             FROM users u
@@ -516,7 +466,6 @@ def get_admin_stats():
         """)
         user_stats = cur.fetchall()
 
-        # Статистика по типам оборудования (примерная логика)
         cur.execute("SELECT COUNT(*) as count FROM pc")
         pc_count = cur.fetchone()['count']
         cur.execute("SELECT COUNT(*) as count FROM survey")
@@ -530,9 +479,6 @@ def get_admin_stats():
         cur.close()
         conn.close()
         
-# ========================
-# АДМИН: ЭКСПОРТ
-# ========================
 @app.post("/api/admin/export")
 async def export_data():
     try:
@@ -544,18 +490,15 @@ async def export_data():
         target_dir = export_base / folder_name
         target_dir.mkdir()
 
-        # 1. Выгрузка QR-кодов (копируем из static/qrcodes)
         qr_dir = target_dir / "qrcodes"
         if os.path.exists("static/qrcodes"):
             shutil.copytree("static/qrcodes", qr_dir)
 
-        # 2. Выгрузка отчетов (создаем JSON файл)
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         cur.execute("SELECT * FROM survey")
         surveys = cur.fetchall()
         
-        # Превращаем в JSON строку (с поддержкой дат)
         def json_serial(obj):
             if isinstance(obj, (datetime)):
                 return obj.isoformat()
@@ -568,15 +511,11 @@ async def export_data():
     except Exception as e:
         return JSONResponse({"status": "error", "message": str(e)}, status_code=500)
 
-# ========================
-# ИСТОРИЯ ТО ПО ОБОРУДОВАНИЮ
-# ========================
 @app.get("/api/history/{device_id}")
 def get_history(device_id: int, years: int = 1):
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        # Получаем ТО за последние N лет
         cur.execute("""
             SELECT s.*, u.full_name as tech_name
             FROM survey s
@@ -589,11 +528,6 @@ def get_history(device_id: int, years: int = 1):
     finally:
         cur.close()
         conn.close()
-
-
-# ========================
-# 5. ИСТОРИЯ ТО ПО ОБОРУДОВАНИЮ
-# ========================
 
 @app.get("/api/history/{device_id}")
 def get_device_history(device_id: int, years: int = 3):
@@ -614,15 +548,11 @@ def get_device_history(device_id: int, years: int = 3):
     conn.close()
     return JSONResponse([dict(h) for h in history])
 
-# ========================
-# ПРОВЕРКА И ОБНОВЛЕНИЕ ТАБЛИЦЫ SURVEY
-# ========================
 
 def update_survey_table():
     conn = get_db_connection()
     cur = conn.cursor()
     try:
-        # Добавляем все нужные колонки, которых может не быть
         columns = [
             "device_type VARCHAR(50)",
             "employee_id INTEGER",
@@ -657,24 +587,19 @@ update_survey_table()
 async def login_page():
     return open("templates/login.html", "r", encoding="utf-8").read()
 
-# Корень сайта (теперь тут будет только перенаправление)
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     user_agent = request.headers.get("user-agent", "").lower()
     
-    # Если зашел с телефона
     if is_mobile(user_agent):
         return open("templates/mobile/index.html", "r", encoding="utf-8").read()
     
-    # Если зашел с ПК (отдаем файл-регулятор, который мы создавали ранее)
     return open("templates/desktop/index.html", "r", encoding="utf-8").read()
 
-# Страница админа
 @app.get("/admin", response_class=HTMLResponse)
 async def admin_page():
     return open("templates/desktop/admin.html", "r", encoding="utf-8").read()
 
-# Страница юзера
 @app.get("/user", response_class=HTMLResponse)
 async def user_page():
     return open("templates/desktop/user.html", "r", encoding="utf-8").read()
@@ -684,8 +609,6 @@ def get_assigned_qrcodes(user_id: int):
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        # DISTINCT ON (q.id) говорит базе: "Если ID кьюар-кода повторяется, возьми только один"
-        # ORDER BY q.id, t.created_at DESC гарантирует, что мы возьмем самую последнюю задачу
         query = """
             SELECT DISTINCT ON (q.id) 
                 q.id, q.qr_data, q.file_path, t.status, e.full_name as assigned_to
@@ -703,7 +626,6 @@ def get_assigned_qrcodes(user_id: int):
         for r in rows:
             item = dict(r)
             try:
-                # Конвертируем даты в текст
                 for k, v in item.items():
                     if hasattr(v, 'isoformat'): item[k] = v.isoformat()
                 
@@ -713,13 +635,12 @@ def get_assigned_qrcodes(user_id: int):
                 item['sd_number'] = content.get('sd_number', '-')
                 item['device_id'] = content.get('device_id')
                 
-                # Подтягиваем кабинет
                 table = item['device_type'] if item['device_type'] in ['pc', 'monitor', 'printer'] else 'pc'
                 cur.execute(f"SELECT cabinet FROM {table} WHERE id = %s", (item['device_id'],))
                 c_res = cur.fetchone()
                 item['cabinet'] = c_res['cabinet'] if c_res else "-"
             except:
-                continue # Если данные битые, просто пропускаем
+                continue
             
             result.append(item)
             
@@ -742,11 +663,9 @@ async def assign_task(data: dict):
         if not employee_id or not qr_id:
             return JSONResponse({"error": "Missing ID"}, status_code=400)
 
-        # Привязываем сотрудника к QR
         cur.execute("DELETE FROM qr_employee WHERE qr_id = %s", (qr_id,))
         cur.execute("INSERT INTO qr_employee (qr_id, employee_id) VALUES (%s, %s)", (qr_id, employee_id))
         
-        # Создаем запись в задачах
         cur.execute("INSERT INTO tasks (qr_id, employee_id, status) VALUES (%s, %s, 'pending')", 
                     (qr_id, employee_id))
         
@@ -760,9 +679,6 @@ async def assign_task(data: dict):
         cur.close()
         conn.close()
 
-# ========================
-# ОПРЕДЕЛЕНИЕ УСТРОЙСТВА
-# ========================
 
 def is_mobile(user_agent: str):
     """Определить мобильное устройство"""
@@ -771,7 +687,6 @@ def is_mobile(user_agent: str):
     
     user_agent_lower = user_agent.lower()
     
-    # Мобильные ключевые слова
     mobile_patterns = [
         r'mobile',
         r'android',
@@ -797,19 +712,14 @@ def is_mobile(user_agent: str):
             print(f"   Mobile detected by pattern: {pattern}")
             return True
     
-    # Если содержит Windows/Mac/Linux - это ПК
     desktop_patterns = ['windows', 'macintosh', 'linux', 'x11']
     for pattern in desktop_patterns:
         if pattern in user_agent_lower:
             print(f"💻 Desktop detected by pattern: {pattern}")
             return False
     
-    # По умолчанию - ПК
     return False
 
-# ========================
-# ГЛАВНАЯ СТРАНИЦА
-# ========================
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
@@ -826,8 +736,6 @@ def create_pc(data: dict):
     conn = get_db_connection()
     cur = conn.cursor()
     try:
-        # Проверьте, чтобы имена колонок в INSERT совпадали с вашей таблицей в БД
-        # УБЕДИТЕСЬ, что тут 'disk', а не 'dick'
         cur.execute("""
             INSERT INTO pc (sd_number, inventory_number, name, memory, disk, windows, ip, mac)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
@@ -848,7 +756,7 @@ def create_pc(data: dict):
         return {"status": "success", "id": pc_id}
     except Exception as e:
         conn.rollback()
-        print(f"   ОШИБКА PYTHON: {e}") # ЭТО ВАЖНО!
+        print(f"   ОШИБКА PYTHON: {e}")
         return JSONResponse({"error": str(e)}, status_code=400)
     finally:
         cur.close()
@@ -859,7 +767,6 @@ def update_pc(pc_id: int, data: dict):
     conn = get_db_connection()
     cur = conn.cursor()
     try:
-        # ПРОВЕРЬТЕ: в SQL и в кортеже параметров должно быть 'disk'
         cur.execute("""
             UPDATE pc 
             SET sd_number=%s, inventory_number=%s, name=%s, memory=%s, disk=%s, windows=%s, ip=%s, mac=%s
@@ -879,7 +786,7 @@ def update_pc(pc_id: int, data: dict):
         return {"status": "success"}
     except Exception as e:
         conn.rollback()
-        print(f"DEBUG ERROR: {e}") # ЭТО ВАЖНО: посмотрите в терминал сервера, что там написано!
+        print(f"DEBUG ERROR: {e}")
         return JSONResponse({"error": str(e)}, status_code=400)
     finally:
         cur.close()
@@ -900,10 +807,6 @@ def delete_pc(pc_id: int):
     finally:
         cur.close()
         conn.close()
-
-# ========================
-# API: МОНИТОРЫ
-# ========================
 
 @app.get("/api/monitors")
 def get_monitors(search: str = ""):
@@ -1064,10 +967,7 @@ def delete_printer(printer_id: int):
     finally:
         cur.close()
         conn.close()
-
-# ========================
-# API: QR КОДЫ
-# ========================
+        
 @app.post("/api/generate-qr")
 def generate_qr(data: dict):
     try:
@@ -1084,19 +984,16 @@ def generate_qr(data: dict):
             "timestamp": datetime.now().isoformat()
         }, ensure_ascii=False)
         
-        # 1. Генерация QR
         qr = qrcode.QRCode(version=1, box_size=10, border=4)
         qr.add_data(qr_data)
         qr.make(fit=True)
         img = qr.make_image(fill_color="black", back_color="white")
         
-        # 2. В Base64
         buffered = io.BytesIO()
         img.save(buffered, format="PNG")
         img_str = base64.b64encode(buffered.getvalue()).decode()
         data_url = f"data:image/png;base64,{img_str}"
         
-        # 3. Сохранение в БД
         conn = get_db_connection()
         cur = conn.cursor()
         cur.execute("""
@@ -1119,7 +1016,6 @@ def generate_qr(data: dict):
             "status": "success"
         })
     except Exception as e:
-        # ВАЖНО: это выведет реальную ошибку в логи Render
         err_msg = str(e)
         print(f"КРИТИЧЕСКАЯ ОШИБКА: {err_msg}")
         traceback.print_exc() 
@@ -1132,7 +1028,6 @@ def get_all_qrcodes():
     cur = conn.cursor(cursor_factory=RealDictCursor)
     
     try:
-        # Получаем все QR коды с их данными
         cur.execute("""
             SELECT 
                 id,
@@ -1150,7 +1045,6 @@ def get_all_qrcodes():
         for qr in qrcodes:
             qr_dict = dict(qr)
             
-            # Парсим qr_data чтобы получить правильные данные
             device_type = 'unknown'
             device_name = 'Неизвестное устройство'
             sd_number = '-'
@@ -1162,11 +1056,10 @@ def get_all_qrcodes():
                 device_name = qr_content.get('name', 'Неизвестное устройство')
                 sd_number = qr_content.get('sd_number', '-')
                 
-                print(f"📖 Parsed QR: type={device_type}, name={device_name}, sd={sd_number}")
+                print(f"Parsed QR: type={device_type}, name={device_name}, sd={sd_number}")
             except Exception as e:
-                print(f"⚠️ Error parsing QR data: {e}")
+                print(f"Error parsing QR data: {e}")
             
-            # Получить инвентарный номер из БД по component_id и device_type
             try:
                 if device_type == 'pc':
                     cur.execute("SELECT inventory_number FROM pc WHERE id = %s", (qr_dict['component_id'],))
@@ -1183,11 +1076,9 @@ def get_all_qrcodes():
             except:
                 inventory_number = '-'
             
-            # Преобразовать datetime
             if qr_dict.get('created_at'):
                 qr_dict['created_at'] = qr_dict['created_at'].isoformat()
             
-            # Добавить информацию об устройстве
             qr_dict['device_type'] = device_type
             qr_dict['device_name'] = device_name
             qr_dict['sd_number'] = sd_number
@@ -1219,8 +1110,6 @@ def get_device_qrcodes(device_type: str, device_id: int):
         """, (device_id,))
         
         qrcodes = cur.fetchall()
-        
-        # Преобразовать datetime
         result = []
         for qr in qrcodes:
             qr_dict = dict(qr)
@@ -1243,7 +1132,6 @@ def delete_qrcode(qr_id: int):
     cur = conn.cursor(cursor_factory=RealDictCursor)
     
     try:
-        # Получить путь файла
         cur.execute("SELECT file_path FROM qr_code WHERE id=%s", (qr_id,))
         result = cur.fetchone()
         
@@ -1252,7 +1140,6 @@ def delete_qrcode(qr_id: int):
             if os.path.exists(file_path):
                 os.remove(file_path)
         
-        # Удалить из БД
         cur.execute("DELETE FROM qr_code WHERE id=%s", (qr_id,))
         conn.commit()
         
@@ -1265,10 +1152,6 @@ def delete_qrcode(qr_id: int):
         cur.close()
         conn.close()
 
-# ========================
-# API: КРЕПЛЕНИЕ СОТРУДНИКА К QR
-# ========================
-
 @app.post("/api/qr/{qr_id}/assign-employee")
 def assign_employee_to_qr(qr_id: int, data: dict):
     """Привязать сотрудника к QR коду"""
@@ -1278,10 +1161,8 @@ def assign_employee_to_qr(qr_id: int, data: dict):
     try:
         employee_id = data.get("employee_id")
         
-        # Удалить старое назначение если есть
         cur.execute("DELETE FROM qr_employee WHERE qr_id = %s", (qr_id,))
         
-        # Добавить новое назначение
         if employee_id:
             cur.execute("""
                 INSERT INTO qr_employee (qr_id, employee_id)
@@ -1354,9 +1235,6 @@ def search_employees(q: str = ""):
         cur.close()
         conn.close()
 
-# ========================
-# API: ПОЛУЧИТЬ ФИЛЬТРЫ
-# ========================
 
 @app.get("/api/filters/pc")
 def get_pc_filters():
@@ -1384,10 +1262,7 @@ def get_pc_filters():
     finally:
         cur.close()
         conn.close()
-# ========================
-# API: СОТРУДНИКИ
-# ========================
-
+        
 @app.get("/api/employees")
 def get_employees():
     """Получить список сотрудников"""
@@ -1406,9 +1281,6 @@ def get_employees():
         print(f"   Ошибка получения сотрудников: {e}")
         return JSONResponse({"error": str(e), "employees": []}, status_code=400)
 
-# ========================
-# API: ОПРОСЫ
-# ========================
 
 @app.post("/api/survey")
 def create_survey(data: dict):
@@ -1419,12 +1291,10 @@ def create_survey(data: dict):
         comp_id = data.get("component_id")
         d_type = data.get("device_type")
 
-        # 1. Ищем, какой сотрудник привязан к этому аккаунту (Исполнитель)
         cur.execute("SELECT employee_id FROM users WHERE id = %s", (user_id,))
         u_res = cur.fetchone()
         performer_id = u_res['employee_id'] if u_res else None
 
-        # 2. Ищем ID самого QR-кода (берём САМЫЙ СВЕЖИЙ, если их несколько на одно устройство)
         cur.execute(
             "SELECT id FROM qr_code WHERE component_id = %s AND qr_data LIKE %s "
             "ORDER BY created_at DESC, id DESC LIMIT 1",
@@ -1433,14 +1303,12 @@ def create_survey(data: dict):
         qr_res = cur.fetchone()
         qr_id = qr_res['id'] if qr_res else None
 
-        # 3. Ищем, кто БЫЛ НАЗНАЧЕН на этот QR в таблице qr_employee
         assigned_id = None
         if qr_id:
             cur.execute("SELECT employee_id FROM qr_employee WHERE qr_id = %s", (qr_id,))
             a_res = cur.fetchone()
             assigned_id = a_res['employee_id'] if a_res else None
 
-        # 4. Сохраняем отчет (заполняем ВСЕ поля)
         query = """
             INSERT INTO survey (
                 component_id, device_type, user_id, employee_id, assigned_employee_id,
@@ -1457,7 +1325,6 @@ def create_survey(data: dict):
             data.get("location"), data.get("conclusion"), True
         ))
 
-        # 5. Помечаем задачу как выполненную
         if qr_id:
             cur.execute("UPDATE tasks SET status = 'completed' WHERE qr_id = %s", (qr_id,))
 
@@ -1490,7 +1357,6 @@ def get_all_surveys_admin():
         """)
         surveys = cur.fetchall()
         
-        # Добавляем названия устройств (как в предыдущих шагах)
         for s in surveys:
             table = s['device_type'] if s['device_type'] in ['pc', 'monitor', 'printer'] else 'pc'
             cur.execute(f"SELECT name, sd_number FROM {table} WHERE id = %s", (s['component_id'],))
@@ -1509,7 +1375,6 @@ def get_all_surveys_for_admin():
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        # Тянем данные, соединяя таблицу отчетов с сотрудниками (дважды)
         cur.execute("""
             SELECT 
                 s.*, 
@@ -1522,14 +1387,12 @@ def get_all_surveys_for_admin():
         """)
         surveys = cur.fetchall()
         
-        # Добавляем инфо об устройствах (имена и SD номера)
         for s in surveys:
             table = s['device_type'] if s['device_type'] in ['pc', 'monitor', 'printer'] else 'pc'
             cur.execute(f"SELECT name, sd_number FROM {table} WHERE id = %s", (s['component_id'],))
             dev = cur.fetchone()
             s['device_name'] = dev['name'] if dev else "Удалено"
             s['sd_number'] = dev['sd_number'] if dev else "-"
-            # Превращаем даты в строку для JS
             s['start_time'] = s['start_time'].strftime("%d.%m.%Y %H:%M") if s.get('start_time') else "-"
             
         return JSONResponse(surveys)
@@ -1544,8 +1407,6 @@ def get_global_history(category: str = "all", start_date: str = None, end_date: 
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        # 1. Базовый запрос с джоинами сотрудников
-        # ВАЖНО: сортируем по start_time (created_at в таблице survey отсутствует)
         query = """
             SELECT s.*, 
                    e_perf.full_name as performer_name,
@@ -1557,17 +1418,14 @@ def get_global_history(category: str = "all", start_date: str = None, end_date: 
         """
         params = []
 
-        # 2. Фильтр по категории
         if category and category != "all":
             query += " AND s.device_type = %s"
             params.append(category)
 
-        # 3. Фильтр по датам (с проверкой на пустые строки)
         if start_date and start_date != "undefined" and start_date != "":
             query += " AND s.start_time >= %s"
             params.append(start_date)
         if end_date and end_date != "undefined" and end_date != "":
-            # +1 day чтобы захватить весь последний день
             query += " AND s.start_time <= %s::date + interval '1 day'"
             params.append(end_date)
 
@@ -1580,15 +1438,11 @@ def get_global_history(category: str = "all", start_date: str = None, end_date: 
         for s in surveys:
             d = dict(s)
             
-            # Конвертируем все даты в ISO формат для JSON
             for k, v in d.items():
                 if hasattr(v, 'isoformat'):
                     d[k] = v.isoformat()
-            
-            # Подтягиваем данные устройства
             try:
                 d_type = d.get('device_type', 'pc')
-                # Безопасная проверка типа
                 table = d_type if d_type in ['pc', 'monitor', 'printer'] else 'pc'
                 
                 cur.execute(f"SELECT name, sd_number FROM {table} WHERE id = %s", (d['component_id'],))
@@ -1600,7 +1454,7 @@ def get_global_history(category: str = "all", start_date: str = None, end_date: 
                     d['device_name'] = "Устройство удалено"
                     d['sd_number'] = "-"
             except Exception as dev_err:
-                print(f"⚠️ Ошибка поиска девайса: {dev_err}")
+                print(f"Ошибка поиска девайса: {dev_err}")
                 d['device_name'] = "Ошибка данных"
                 d['sd_number'] = "-"
 
@@ -1609,10 +1463,9 @@ def get_global_history(category: str = "all", start_date: str = None, end_date: 
         return JSONResponse(result)
 
     except Exception as e:
-        # ЕСЛИ ВСЁ ЖЕ ОШИБКА - выводим её в терминал
         print(f"   КРИТИЧЕСКАЯ ОШИБКА ИСТОРИИ: {e}")
         import traceback
-        traceback.print_exc() # Выведет полный путь ошибки
+        traceback.print_exc()
         return JSONResponse({"error": str(e)}, status_code=500)
     finally:
         cur.close()
@@ -1625,18 +1478,15 @@ def run_export():
         export_dir = Path(f"exports/export_{timestamp}")
         export_dir.mkdir(parents=True, exist_ok=True)
         
-        # 1. Копируем QR-коды
         if os.path.exists("static/qrcodes"):
             shutil.copytree("static/qrcodes", export_dir / "qrcodes")
             
-        # 2. Сохраняем все ТО в файл
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         cur.execute("SELECT * FROM survey")
         data = cur.fetchall()
         
         with open(export_dir / "maintenance_reports.json", "w", encoding="utf-8") as f:
-            # Превращаем в JSON (с обработкой дат)
             json.dump(data, f, ensure_ascii=False, indent=4, default=str)
             
         return {"status": "success", "message": f"Данные сохранены в папку exports/export_{timestamp}"}
@@ -1652,25 +1502,21 @@ def run_export():
         export_dir = Path(f"exports/export_{timestamp}")
         export_dir.mkdir(parents=True, exist_ok=True)
         
-        # 1. Копируем QR-коды
         if os.path.exists("static/qrcodes"):
             shutil.copytree("static/qrcodes", export_dir / "qrcodes")
             
-        # 2. Сохраняем все ТО в файл
         conn = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         cur.execute("SELECT * FROM survey")
         data = cur.fetchall()
         
         with open(export_dir / "maintenance_reports.json", "w", encoding="utf-8") as f:
-            # Превращаем в JSON (с обработкой дат)
             json.dump(data, f, ensure_ascii=False, indent=4, default=str)
             
         return {"status": "success", "message": f"Данные сохранены в папку exports/export_{timestamp}"}
     except Exception as e:
         return JSONResponse({"error": str(e)}, status_code=500)
 
-# --- ИСТОРИЯ ДЛЯ ЮЗЕРА ---
 @app.get("/api/user/{user_id}/surveys")
 def get_user_surveys(user_id: int):
     conn = get_db_connection()
@@ -1682,14 +1528,12 @@ def get_user_surveys(user_id: int):
         result = []
         for r in rows:
             d = dict(r)
-            # Превращаем все даты в текст, чтобы JSON не выдавал ошибку
             for key in ['created_at', 'start_time', 'end_time']:
                 if d.get(key) and hasattr(d[key], 'isoformat'):
                     d[key] = d[key].isoformat()
                 else:
                     d[key] = str(d[key]) if d.get(key) else None
 
-            # Подтягиваем названия устройств
             try:
                 d_type = d.get('device_type', 'pc') or 'pc'
                 table = d_type if d_type in ['pc', 'monitor', 'printer'] else 'pc'
@@ -1709,7 +1553,6 @@ def get_user_surveys(user_id: int):
     finally:
         cur.close()
 
-# Этот блок заставит сервер показать все пути при старте
 @app.on_event("startup")
 async def debug_routes():
     print("\n" + "="*50)
@@ -1718,10 +1561,6 @@ async def debug_routes():
         methods = getattr(route, "methods", "GET")
         print(f"URL: {route.path} | Метод: {methods}")
     print("="*50 + "\n")
-# ========================
-# ЗАПУСК
-# ========================
-
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host="0.0.0.0", port=3000)
