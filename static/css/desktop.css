@@ -1,10 +1,4 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
-/* ============================================================
-   DESIGN TOKENS
-   Palette: #2E1114 · #501B1D · #64485C · #83677B · #ADADAD
-   ============================================================ */
-
 *, *::before, *::after {
     margin: 0;
     padding: 0;
@@ -12,44 +6,37 @@
 }
 
 :root {
-    /* Brand palette */
-    --c-depth:    #2E1114;   /* deepest dark, backgrounds */
-    --c-dark:     #501B1D;   /* dark wine, sidebar/header */
-    --c-mid:      #64485C;   /* mid mauve, active states */
-    --c-muted:    #83677B;   /* muted rose, secondary text */
-    --c-silver:   #ADADAD;   /* silver, borders/tertiary */
+    --c-depth:    #2E1114; 
+    --c-dark:     #501B1D; 
+    --c-mid:      #64485C;
+    --c-muted:    #83677B;  
+    --c-silver:   #ADADAD; 
 
-    /* Derived surfaces */
-    --bg-page:    #F7F4F5;   /* near-white with warm tint */
+    --bg-page:    #F7F4F5;  
     --bg-card:    #FFFFFF;
-    --bg-subtle:  #F0EBEC;   /* warm light tint for table rows etc */
+    --bg-subtle:  #F0EBEC;  
     --bg-input:   #FAFAFA;
 
-    /* Text */
     --text-primary:   #2E1114;
     --text-secondary: #64485C;
     --text-tertiary:  #ADADAD;
     --text-on-dark:   #F7F4F5;
     --text-on-dark-2: rgba(247, 244, 245, 0.65);
 
-    /* Semantic */
     --success:  #3D9970;
     --warning:  #C07A2A;
     --danger:   #B73939;
     --info:     #4A6FA5;
 
-    /* Borders */
     --border:       rgba(100, 72, 92, 0.15);
     --border-dark:  rgba(80, 27, 29, 0.25);
 
-    /* Shadows — warm-tinted */
     --shadow-xs: 0 1px 3px rgba(46, 17, 20, 0.06);
     --shadow-sm: 0 2px 8px rgba(46, 17, 20, 0.08);
     --shadow-md: 0 6px 20px rgba(46, 17, 20, 0.10);
     --shadow-lg: 0 16px 40px rgba(46, 17, 20, 0.14);
     --shadow-xl: 0 24px 60px rgba(46, 17, 20, 0.18);
 
-    /* Radius */
     --r-xs: 4px;
     --r-sm: 6px;
     --r-md: 10px;
@@ -57,56 +44,48 @@
     --r-xl: 20px;
     --r-2xl: 28px;
 
-    /* Motion */
     --ease: cubic-bezier(0.4, 0, 0.2, 1);
     --ease-out: cubic-bezier(0, 0, 0.2, 1);
     --t-fast: 150ms;
     --t-base: 260ms;
     --t-slow: 400ms;
 
-    /* Mobile safe areas */
     --safe-top:    max(12px, env(safe-area-inset-top));
     --safe-bottom: max(12px, env(safe-area-inset-bottom));
     --font-main: 'Golos Text', sans-serif;
 }
 
 html, body {
-    /* Georgia как основной, с запасными serif шрифтами */
     font-family: var(--font-main);
     background: var(--bg-page);
     color: var(--text-primary);
     height: 100%;
     -webkit-font-smoothing: antialiased;
-    line-height: 1.6; /* Немного увеличим для читаемости шрифта с засечками */
+    line-height: 1.6; 
 }
 
-/* Применяем Georgia для всех текстовых элементов */
 input, button, select, textarea {
     font-family: 'Georgia', 'Times New Roman', serif;
 }
 
-/* Для заголовков и важных элементов — курсив */
 h1, h2, h3, h4, .nav-item, .section-header h2, .btn {
     font-family: var(--font-main);
-    font-style: italic; /* Курсив для акцентов */
+    font-style: italic;
 }
 
-/* Делаем заголовки более изящными */
 h1, h2, h3 {
-    font-weight: 600; /* Medium-Bold смотрится лучше всего в Georgia */
+    font-weight: 600;
     letter-spacing: -0.02em;
 }
 
-/* Улучшаем читаемость в навигации */
 .nav-item {
-    font-size: 15px; /* Немного увеличим для этого шрифта */
+    font-size: 15px; 
     font-style: italic;
 }
 p, td, .data-table th, .form-input {
     font-style: normal;
     font-weight: 400;
 }
-/* Кнопки */
 .btn {
     font-weight: 500;
     letter-spacing: 0.01em;
@@ -117,18 +96,12 @@ p, td, .data-table th, .form-input {
     color: var(--c-depth);
 }
 
-/* ============================================================
-   SCROLLBAR
-   ============================================================ */
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--c-silver); border-radius: 99px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--c-muted); }
 
 
-/* ============================================================
-   DESKTOP LAYOUT
-   ============================================================ */
 
 .app {
     display: flex;
@@ -139,9 +112,6 @@ p, td, .data-table th, .form-input {
 }
 
 
-/* ============================================================
-   SIDEBAR
-   ============================================================ */
 
 .sidebar {
     width: 268px;
@@ -154,7 +124,6 @@ p, td, .data-table th, .form-input {
     transition: width var(--t-base) var(--ease);
 }
 
-/* Subtle texture line on right edge */
 .sidebar::after {
     content: '';
     position: absolute;
@@ -201,7 +170,6 @@ p, td, .data-table th, .form-input {
     letter-spacing: 0.3px;
 }
 
-/* Nav */
 .sidebar-nav {
     flex: 1;
     padding: 8px 12px;
@@ -213,18 +181,16 @@ p, td, .data-table th, .form-input {
 .nav-item {
     display: flex;
     align-items: center;
-    gap: 12px; /* Чуть увеличим отступ */
+    gap: 12px;
     padding: 12px 16px;
-    border-radius: 12px; /* Скруглим углы, чтобы было мягче */
+    border-radius: 12px; 
     color: var(--text-on-dark-2);
     text-decoration: none;
     font-size: 14px;
     font-weight: 500;
     
-    /* Добавляем плавность */
     transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
     
-    /* Позиционирование для будущих эффектов */
     position: relative;
     overflow: hidden;
     cursor: pointer;
@@ -233,24 +199,21 @@ p, td, .data-table th, .form-input {
 .nav-item:hover {
     background: rgba(255, 255, 255, 0.05);
     color: var(--text-on-dark);
-    padding-left: 20px; /* Эффект "выезжания" текста вправо */
+    padding-left: 20px;
 }
 
-/* Эффект активного элемента (как на вашем скриншоте) */
 .nav-item.active {
-    background: var(--c-mid); /* Цвет #64485C */
+    background: var(--c-mid);
     color: #ffffff;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    transform: scale(1.02); /* Легкое увеличение при выборе */
+    transform: scale(1.02); 
 }
 
-/* Иконки в меню */
 .nav-icon {
     font-size: 18px;
     transition: transform 0.3s ease;
 }
 
-/* Эффект при наведении на элемент меню - иконка чуть подпрыгивает */
 .nav-item:hover .nav-icon {
     transform: scale(1.1);
 }
@@ -277,7 +240,6 @@ p, td, .data-table th, .form-input {
     border-radius: 99px;
 }
 
-/* Nav section labels */
 .nav-label {
     font-size: 10px;
     font-weight: 600;
@@ -288,7 +250,6 @@ p, td, .data-table th, .form-input {
     opacity: 0.5;
 }
 
-/* Sidebar footer */
 .sidebar-footer {
     padding: 16px 12px;
     border-top: 1px solid rgba(173,173,173,0.1);
@@ -333,7 +294,6 @@ p, td, .data-table th, .form-input {
     color: var(--text-on-dark-2);
 }
 
-/* Logout button in sidebar footer */
 .sidebar-footer .btn.btn-secondary {
     background: transparent;
     border: 1px solid rgba(173,173,173,0.2);
@@ -350,10 +310,6 @@ p, td, .data-table th, .form-input {
 }
 
 
-/* ============================================================
-   MAIN CONTENT
-   ============================================================ */
-
 .main-content {
     flex: 1;
     display: flex;
@@ -362,7 +318,6 @@ p, td, .data-table th, .form-input {
     min-width: 0;
 }
 
-/* Top bar */
 .top-bar {
     height: 56px;
     background: var(--bg-card);
@@ -390,7 +345,6 @@ p, td, .data-table th, .form-input {
     letter-spacing: 0.5px;
 }
 
-/* Page container */
 .page-container {
     flex: 1;
     overflow-y: auto;
@@ -431,9 +385,6 @@ p, td, .data-table th, .form-input {
 }
 
 
-/* ============================================================
-   FILTERS / SEARCH
-   ============================================================ */
 
 .filters-section {
     display: grid;
@@ -494,7 +445,6 @@ p, td, .data-table th, .form-input {
     outline: none;
 }
 
-/* Advanced filters */
 .advanced-filters {
     display: none;
     grid-template-columns: repeat(4, 1fr);
@@ -537,10 +487,6 @@ p, td, .data-table th, .form-input {
     border-color: var(--c-mid);
 }
 
-
-/* ============================================================
-   TABLE
-   ============================================================ */
 
 .table-container {
     background: var(--bg-card);
@@ -603,10 +549,6 @@ p, td, .data-table th, .form-input {
 }
 
 
-/* ============================================================
-   STATUS BADGES
-   ============================================================ */
-
 .status-badge {
     display: inline-flex;
     align-items: center;
@@ -645,10 +587,6 @@ p, td, .data-table th, .form-input {
 .status-repair::before { background: var(--warning); }
 
 
-/* ============================================================
-   BUTTONS
-   ============================================================ */
-
 .btn {
     padding: 9px 16px;
     border: none;
@@ -673,7 +611,6 @@ p, td, .data-table th, .form-input {
 .btn-sm { padding: 6px 12px; font-size: 12px; }
 .btn-full { width: 100%; }
 
-/* Primary — dark wine fill */
 .btn-primary {
     background: var(--c-dark);
     color: var(--text-on-dark);
@@ -688,7 +625,6 @@ p, td, .data-table th, .form-input {
 
 .btn-primary:active { transform: translateY(0); box-shadow: none; }
 
-/* Secondary — subtle */
 .btn-secondary {
     background: var(--bg-subtle);
     color: var(--text-secondary);
@@ -700,7 +636,6 @@ p, td, .data-table th, .form-input {
     color: var(--text-primary);
 }
 
-/* Danger */
 .btn-danger {
     background: rgba(183,57,57,0.1);
     color: var(--danger);
@@ -708,7 +643,6 @@ p, td, .data-table th, .form-input {
 }
 .btn-danger:hover { background: var(--danger); color: white; }
 
-/* Icon button */
 .btn-icon {
     width: 34px;
     height: 34px;
@@ -729,7 +663,6 @@ p, td, .data-table th, .form-input {
     transform: scale(1.08);
 }
 
-/* Inline submit (mobile form) */
 .btn-inline-submit {
     width: 44px;
     height: 44px;
@@ -738,7 +671,6 @@ p, td, .data-table th, .form-input {
     flex-shrink: 0;
 }
 
-/* Quick response chips */
 .quick-responses {
     display: flex;
     flex-wrap: wrap;
@@ -768,7 +700,6 @@ p, td, .data-table th, .form-input {
 
 .btn-quick:active { transform: scale(0.95); }
 
-/* Button group */
 .btn-group {
     display: flex;
     gap: 2px;
@@ -794,10 +725,6 @@ p, td, .data-table th, .form-input {
     box-shadow: var(--shadow-xs);
 }
 
-
-/* ============================================================
-   MODALS
-   ============================================================ */
 
 .modal-overlay {
     display: none;
@@ -910,10 +837,6 @@ p, td, .data-table th, .form-input {
 }
 
 
-/* ============================================================
-   FORMS
-   ============================================================ */
-
 .modal-form {
     padding: 20px 24px;
     display: flex;
@@ -983,7 +906,6 @@ textarea.form-input,
     line-height: 1.5;
 }
 
-/* Custom select */
 .custom-select {
     appearance: none;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2383677B' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
@@ -1008,7 +930,6 @@ textarea.form-input,
     box-shadow: 0 0 0 3px rgba(100, 72, 92, 0.1);
 }
 
-/* Searchable select / dropdown */
 .searchable-select { position: relative; }
 
 .dropdown-list {
@@ -1041,7 +962,6 @@ textarea.form-input,
     color: var(--c-mid);
 }
 
-/* Conclusion row with inline submit */
 .submit-row {
     display: flex;
     gap: 8px;
@@ -1050,10 +970,6 @@ textarea.form-input,
 
 .submit-row .custom-select { flex: 1; }
 
-
-/* ============================================================
-   QR CODES GRID
-   ============================================================ */
 
 .qr-codes-grid {
     display: grid;
@@ -1191,7 +1107,6 @@ textarea.form-input,
 
 .empty-state-full p { font-size: 14px; }
 
-/* Employee list */
 .employee-list { max-height: 260px; overflow-y: auto; }
 
 .employee-item {
@@ -1208,11 +1123,6 @@ textarea.form-input,
     font-size: 13.5px;
     color: var(--text-primary);
 }
-
-
-/* ============================================================
-   HISTORY LIST
-   ============================================================ */
 
 .history-list { display: flex; flex-direction: column; gap: 12px; }
 
@@ -1259,10 +1169,6 @@ textarea.form-input,
 }
 
 
-/* ============================================================
-   SPINNER / LOADER
-   ============================================================ */
-
 .spinner {
     width: 22px;
     height: 22px;
@@ -1276,9 +1182,6 @@ textarea.form-input,
 @keyframes spin { to { transform: rotate(360deg); } }
 
 
-/* ============================================================
-   TOAST
-   ============================================================ */
 
 .toast {
     position: fixed;
@@ -1306,9 +1209,6 @@ textarea.form-input,
 }
 
 
-/* ============================================================
-   LOGIN PAGE
-   ============================================================ */
 
 .login-body {
     display: flex;
@@ -1317,7 +1217,6 @@ textarea.form-input,
     height: 100vh;
 }
 
-/* Background subtle pattern */
 body.login-body::before {
     content: '';
     position: fixed;
@@ -1438,18 +1337,13 @@ body.login-body::before {
 }
 
 
-/* ============================================================
-   ════════════════ MOBILE STYLES ════════════════
-   ============================================================ */
 
-/* Status bar area */
 .status-bar {
     height: env(safe-area-inset-top);
     background: var(--c-depth);
     flex-shrink: 0;
 }
 
-/* Mobile app wrapper */
 .mobile-app {
     display: flex;
     flex-direction: column;
@@ -1463,7 +1357,6 @@ body.login-body::before {
     background: var(--bg-page);
 }
 
-/* Mobile header */
 .app-header {
     background: var(--c-depth);
     color: var(--text-on-dark);
@@ -1512,7 +1405,6 @@ body.login-body::before {
     transform: scale(0.96);
 }
 
-/* Tab navigation */
 .tab-navigation {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -1545,7 +1437,6 @@ body.login-body::before {
     border-bottom-color: var(--c-dark);
 }
 
-/* App content */
 .app-content {
     flex: 1;
     overflow-y: auto;
@@ -1564,7 +1455,6 @@ body.login-body::before {
     flex-direction: column;
 }
 
-/* Scanner section */
 .scanner-section {
     display: flex;
     flex-direction: column;
@@ -1620,7 +1510,6 @@ body.login-body::before {
     object-fit: cover;
 }
 
-/* Scan overlay */
 .scan-overlay {
     position: absolute;
     inset: 0;
@@ -1673,7 +1562,6 @@ body.login-body::before {
 
 .scanner-controls { display: flex; flex-direction: column; gap: 10px; }
 
-/* Scan result */
 .scan-result {
     padding: 16px;
     background: var(--bg-card);
@@ -1698,7 +1586,6 @@ body.login-body::before {
 
 #scannedInfo p { margin: 5px 0; }
 
-/* Permission error */
 .permission-error {
     padding: 18px;
     background: var(--bg-card);
@@ -1714,7 +1601,6 @@ body.login-body::before {
     margin-bottom: 12px;
 }
 
-/* Saved QR list */
 .saved-qr-list { padding: 0; }
 
 .saved-qr-list h3 {
@@ -1770,7 +1656,6 @@ body.login-body::before {
 
 .qr-item .btn { width: 100%; }
 
-/* Mobile form */
 .form-section {
     display: flex;
     flex-direction: column;
@@ -1821,7 +1706,6 @@ body.login-body::before {
     color: var(--text-primary);
 }
 
-/* Mobile empty state */
 .empty-state {
     display: flex;
     flex-direction: column;
@@ -1838,7 +1722,6 @@ body.login-body::before {
 
 .empty-state p { font-size: 14px; line-height: 1.5; }
 
-/* Mobile toast */
 .mobile-toast {
     position: fixed;
     bottom: calc(16px + var(--safe-bottom));
@@ -1864,10 +1747,8 @@ body.login-body::before {
     transform: translateY(0);
 }
 
-/* Safe area */
 .safe-area-bottom { height: var(--safe-bottom); }
 
-/* Quick answers (mobile) */
 .quick-answers {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1895,7 +1776,6 @@ body.login-body::before {
     transform: scale(0.97);
 }
 
-/* Fixed submit */
 .fixed-submit-container {
     position: fixed;
     bottom: 0;
@@ -1918,10 +1798,6 @@ body.login-body::before {
 
 #form { padding-bottom: 100px !important; }
 
-
-/* ============================================================
-   RESPONSIVE — DESKTOP
-   ============================================================ */
 
 @media (max-width: 1024px) {
     .sidebar { width: 220px; }
@@ -2017,9 +1893,6 @@ body.login-body::before {
     .info-grid { grid-template-columns: 1fr; }
 }
 
-/* ============================================================
-   REDUCED MOTION
-   ============================================================ */
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
@@ -2062,8 +1935,8 @@ body.login-body::before {
 }
 
 .nav-item:active {
-    transform: scale(0.98); /* "Утапливание" кнопки при клике */
-    background: var(--c-dark); /* Немного темнее */
+    transform: scale(0.98); 
+    background: var(--c-dark); 
 }
 
 @keyframes rowFadeIn {
@@ -2073,18 +1946,16 @@ body.login-body::before {
 
 .data-row-animate {
     animation: rowFadeIn 0.5s ease forwards;
-    opacity: 0; /* Изначально скрыты для анимации */
+    opacity: 0; 
 }
-/* Настройка стиля иконок Lucide */
 i[data-lucide] {
     stroke: currentColor;
-    stroke-width: 1.8; /* Толщина линии */
-    width: 20px;       /* Размер */
+    stroke-width: 1.8;
+    width: 20px;    
     height: 20px;
     vertical-align: middle;
 }
 
-/* Если нужно изменить размер иконок в кнопках */
 .btn i[data-lucide] {
     width: 16px;
     height: 16px;
@@ -2092,8 +1963,8 @@ i[data-lucide] {
 .nav-icon i {
     width: 20px;
     height: 20px;
-    display: block; /* Чтобы иконка правильно центрировалась */
-    stroke-width: 1.5; /* Тонкая линия выглядит премиальнее */
+    display: block; 
+    stroke-width: 1.5; 
 }
 #conclusion {
     font-family: 'Golos Text', sans-serif;
@@ -2104,22 +1975,19 @@ i[data-lucide] {
     background: #fff;
 }
 
-/* При наведении подсветим границы */
 #conclusion:hover {
     border-color: var(--c-mid);
 }
 
-/* Контейнер для иконок — заставляет их быть одинаковыми */
 .icon-wrapper {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 24px;   /* Фиксированная ширина */
-    height: 24px;  /* Фиксированная высота */
+    width: 24px;  
+    height: 24px; 
     flex-shrink: 0;
 }
 
-/* Принудительный стиль для иконок внутри этого контейнера */
 .icon-wrapper i {
     width: 20px !important;
     height: 20px !important;
@@ -2128,10 +1996,9 @@ i[data-lucide] {
 .btn {
     display: inline-flex;
     align-items: center;
-    gap: 8px; /* Одинаковое расстояние везде */
+    gap: 8px; 
 }
 
-/* Иконки внутри кнопок */
 .btn .icon-wrapper {
     width: 16px;
     height: 16px;
@@ -2191,7 +2058,6 @@ i[data-lucide] {
     margin: 4px 0;
 }
 
-/* Настройка иконок внутри истории */
 .history-body i {
     width: 14px;
     height: 14px;
@@ -2201,8 +2067,8 @@ i[data-lucide] {
 
 .history-body p {
     display: flex;
-    align-items: center; /* Центрирует иконку и текст по вертикали */
-    gap: 8px;           /* Отступ между иконкой и текстом */
+    align-items: center; 
+    gap: 8px;  
     margin: 8px 0;
 }
 
@@ -2210,10 +2076,10 @@ i[data-lucide] {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 16px !important; /* Фиксируем размер */
+    width: 16px !important; 
     height: 16px !important;
-    stroke-width: 2px;      /* Толщина линии */
-    flex-shrink: 0;         /* Чтобы иконка не сжималась */
+    stroke-width: 2px;     
+    flex-shrink: 0;     
 }
 
 .flashlight-btn {
@@ -2231,7 +2097,7 @@ i[data-lucide] {
 
 .actions-cell {
     display: flex;
-    gap: 8px; /* Добавляем отступ между иконками */
+    gap: 8px;
     justify-content: flex-start;
 }
 
@@ -2245,12 +2111,11 @@ i[data-lucide] {
     transition: all 0.2s ease;
 }
 
-.qr-btn { background: #4a2c2c; color: white; } /* Цвет вашего бренда */
+.qr-btn { background: #4a2c2c; color: white; } 
 .edit-btn { background: #f0f0f0; }
 .delete-btn { background: #ffebeb; color: #b73939; }
-/* Стили для полей входа */
 .login-card input {
-    background: #fdfafb !important; /* Очень светлый винный оттенок */
+    background: #fdfafb !important;
     border: 1px solid rgba(46, 17, 20, 0.15) !important;
     padding: 14px 16px !important;
     font-size: 15px !important;
@@ -2263,7 +2128,6 @@ i[data-lucide] {
     box-shadow: 0 0 0 4px rgba(100, 72, 92, 0.1) !important;
 }
 
-/* Кнопка входа */
 .btn-login {
     height: 48px;
     margin-top: 10px;
@@ -2274,24 +2138,22 @@ i[data-lucide] {
 
 body {
     display: flex;
-    justify-content: center; /* Центр по горизонтали */
-    align-items: center;     /* Центр по вертикали */
+    justify-content: center;
+    align-items: center;  
     min-height: 100vh;
     margin: 0;
 }
-/* Улучшаем все кнопки с иконками в группах */
 .btn-group .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px; /* Отступ между иконкой и текстом */
+    gap: 6px; 
     padding: 8px 12px;
     font-family: 'Golos Text', sans-serif;
     font-style: italic;
     font-size: 13px;
 }
 
-/* Принудительный размер иконок в кнопках */
 .btn-group .btn i {
     width: 16px !important;
     height: 16px !important;
@@ -2299,7 +2161,6 @@ body {
 }
 
 
-/* Принудительная центровка для любого устройства */
 @media screen and (max-width: 600px) {
     .modal-overlay.show {
         display: flex !important;
@@ -2308,15 +2169,15 @@ body {
         left: 0 !important;
         right: 0 !important;
         bottom: 0 !important;
-        align-items: center !important; /* Вертикальный центр */
-        justify-content: center !important; /* Горизонтальный центр */
+        align-items: center !important;
+        justify-content: center !important; 
         padding: 10px !important;
         background: rgba(46, 17, 20, 0.6) !important;
     }
 
     .modal-box {
         margin: 0 !important;
-        transform: none !important; /* Отключаем лишние анимации, если они мешают */
+        transform: none !important; 
         max-height: 80vh !important;
     }
 }
