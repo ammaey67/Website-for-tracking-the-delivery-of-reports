@@ -95,9 +95,6 @@ async function refreshHistory() {
     `).join('');
 }
 
-// ========================
-// ИНИЦИАЛИЗАЦИЯ
-// ========================
 
 document.addEventListener('DOMContentLoaded', function() {
     loadEmployees();
@@ -110,9 +107,6 @@ document.addEventListener('DOMContentLoaded', function() {
     console.log('<i data-lucide="qr-code"></i> Mobile app initialized');
 });
 
-// ========================
-// УТИЛИТЫ
-// ========================
 
 function showMobileToast(message, type = 'success') {
     const toast = document.getElementById('mobileToast');
@@ -137,9 +131,6 @@ async function apiCall(url, method = 'GET', data = null) {
     return res.json();
 }
 
-// ========================
-// ТАБЫ
-// ========================
 
 function switchMobileTab(tab) {
     if (tab !== 'form' && activeFormComponent) {
@@ -165,10 +156,6 @@ function switchMobileTab(tab) {
     }
 }
 
-// ========================
-// РЕЖИМЫ СКАНЕРА
-// ========================
-
 function switchScanMode(mode) {
     currentScanMode = mode;
     
@@ -187,9 +174,6 @@ function switchScanMode(mode) {
     }
 }
 
-// ========================
-// СОХРАНЕННЫЕ QR КОДЫ
-// ========================
 
 async function loadSavedQRCodes() {
     try {
@@ -274,9 +258,6 @@ function selectSavedQR(qrDataEncoded) {
     }
 }
 
-// ========================
-// СКАНЕР
-// ========================
 async function startScanner() {
     try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -544,9 +525,6 @@ function executeLogout() {
     window.location.href = '/login';
 }
 
-// ========================
-// ГЕОЛОКАЦИЯ
-// ========================
 
 function getLocationFromBrowser() {
     return new Promise((resolve) => {
@@ -570,10 +548,6 @@ function getLocationFromBrowser() {
     });
 }
 
-// ========================
-// БЫСТРЫЕ ОТВЕТЫ
-// ========================
-
 function setAnswer(fieldId, answer) {
     const field = document.getElementById(fieldId);
     if (field) {
@@ -582,9 +556,6 @@ function setAnswer(fieldId, answer) {
     }
 }
 
-// ========================
-// ФОРМА
-// ========================
 
 async function loadEmployees() {
     try {
@@ -663,9 +634,6 @@ function resetForm() {
     activeFormComponent = null;
 }
 
-// ========================
-// ИСТОРИЯ
-// ========================
 
 async function loadSurveysHistory() {
     try {
@@ -677,7 +645,6 @@ async function loadSurveysHistory() {
 }
 
 function displayHistory(surveys) {
-    // Безопасная проверка: если это не массив, принудительно делаем его массивом
     const safeSurveys = Array.isArray(surveys) ? surveys : [];
     
     const completed = safeSurveys.filter(s => s.is_completed);
