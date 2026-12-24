@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
@@ -10,7 +9,6 @@
 </head>
 <body>
     <script>
-        // Проверка авторизации на мобильном
         (function() {
             const user = localStorage.getItem('user');
             if (!user) {
@@ -19,24 +17,20 @@
         })();
     </script>
     <div class="mobile-app">
-        <!-- Статус бар -->
         <div class="status-bar"></div>
 
-        <!-- Хедер -->
         <header class="app-header">
             <div class="header-wrapper">
                 <div class="header-content">
                     <h1><div class="logo-icon"><i data-lucide="package"></i></div></h1>
                     <p>Мобильный опрос</p>
                 </div>
-                <!-- Кнопка выхода с текстом -->
                 <button onclick="openModal('logoutModal')" class="btn btn-secondary btn-sm" style="width: 100%; margin-top: 15px; border-color: #B73939; color: #B73939;">
                     <i data-lucide="log-out" style="width:14px; height:14px;"></i> Выйти
                 </button>
             </div>
         </header>
 
-        <!-- Навигация табов -->
         <div class="tab-navigation">
             <button class="tab-btn active" onclick="switchMobileTab('scanner')">
                 <i class="fas fa-camera"></i>
@@ -47,13 +41,9 @@
                 <span>Форма</span>
             </button>
         </div>
-
-        <!-- Контент -->
         <div class="app-content">
-            <!-- ТАБА: Сканер -->
             <div id="scanner" class="tab-content active">
                 <div class="scanner-section">
-                    <!-- Кнопки выбора режима -->
                     <div class="scanner-mode-buttons">
                         <button class="btn btn-primary btn-mode active" id="liveScanBtn" onclick="switchScanMode('live')">
                             <i class="fas fa-camera"></i> Сканировать
@@ -63,12 +53,10 @@
                         </button>
                     </div>
 
-                    <!-- РЕЖИМ: Живой сканер -->
                     <div id="liveScanMode" class="scan-mode active">
                         <div class="camera-container">
                             <video id="video" playsinline autoplay></video>
                             
-                            <!-- Новая визуальная рамка сканирования -->
                             <div class="scan-overlay">
                                 <div class="scan-region">
                                     <div class="corner top-left"></div>
@@ -91,7 +79,6 @@
                             </button>
                         </div>
 
-                        <!-- Результат сканирования -->
                         <div id="scanResult" class="scan-result" style="display: none;">
                             <div class="result-card">
                                 <h3>Устройство найдено</h3>
@@ -102,7 +89,6 @@
                             </div>
                         </div>
 
-                        <!-- Ошибка доступа -->
                         <div id="permissionError" class="permission-error" style="display: none;">
                             <div class="error-card">
                                 <h3>Камера недоступна</h3>
@@ -114,7 +100,6 @@
                         </div>
                     </div>
 
-                    <!-- РЕЖИМ: Сохраненные QR -->
                     <div id="savedQRMode" class="scan-mode" style="display: none;">
                         <div class="saved-qr-list">
                             <h3>Ваши задания</h3>
@@ -125,8 +110,6 @@
                     </div>
                 </div>
             </div>
-
-            <!-- ТАБА: Форма опроса -->
             <div id="form" class="tab-content">
                 <div class="form-section" id="formContainer" style="display: none;">
                     <div class="device-card">
@@ -152,13 +135,11 @@
                     </div>
 
                     <form id="unifiedSurveyForm" onsubmit="handleFormSubmit(event)" class="modal-form">
-                        <!-- Местоположение -->
                         <div class="form-group">
                             <label>Объект / Кабинет *</label>
                             <input type="text" id="site_name" class="form-input" required>
                         </div>
 
-                        <!-- Временные рамки -->
                         <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
                             <div class="form-group">
                                 <label>Начало работ</label>
@@ -170,7 +151,6 @@
                             </div>
                         </div>
 
-                        <!-- Описание работ -->
                         <div class="form-group">
                             <label>Описание выполненных работ *</label>
                             <textarea id="work_description" rows="3" class="form-input" required placeholder="Что было сделано?"></textarea>
@@ -180,8 +160,6 @@
                                 <button type="button" class="btn-quick" onclick="setVal('work_description', 'Обновление ПО и драйверов, проверка антивирусом.')">Обновление ПО</button>
                             </div>
                         </div>
-
-                        <!-- Материалы -->
                         <div class="form-group">
                             <label>Использованные материалы / Запчасти</label>
                             <textarea id="materials_used" rows="2" class="form-input" placeholder="Перечислите через запятую"></textarea>
@@ -191,7 +169,6 @@
                             </div>
                         </div>
 
-                        <!-- Состояние -->
                         <div class="form-group">
                             <label>Выявленные дефекты</label>
                             <textarea id="defects_found" rows="2" class="form-input" placeholder="Что требует ремонта?"></textarea>
@@ -202,11 +179,9 @@
                             </div>
                         </div>
 
-                        <!-- Заключение -->
                         <div class="form-group">
                             <label>Заключение и отправка</label>
                             <div class="submit-row">
-                                <!-- Выпадающий список -->
                                 <select id="conclusion" class="custom-select">
                                     <option value="Исправен">Исправен</option>
                                     <option value="Ограниченно исправен">Предупреждение</option>
@@ -214,7 +189,6 @@
                                     <option value="Списание">Списание</option>
                                 </select>
 
-                                <!-- Кнопка теперь здесь -->
                                 <button type="submit" class="btn btn-primary btn-inline-submit">
                                     <i class="fas fa-paper-plane"></i>
                                 </button>
@@ -228,18 +202,15 @@
                 </div>
             </div>
 
-        <!-- Нижний отступ для safe-area -->
         <div class="safe-area-bottom"></div>
     </div>
 
-    <!-- Toast уведомления -->
     <div id="mobileToast" class="mobile-toast"></div>
 
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
     <script src="/static/js/mobile.js?v=777"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script>
-    // Инициализация иконок (вызывать после каждой отрисовки таблицы или загрузки страницы)
     function initIcons() {
         lucide.createIcons();
     }
