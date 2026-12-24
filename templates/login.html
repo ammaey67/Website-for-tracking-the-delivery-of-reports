@@ -1,4 +1,3 @@
-<!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
@@ -46,9 +45,7 @@
                 const data = await response.json();
 
                 if (response.ok) {
-                    // Сохраняем данные пользователя в браузере
                     localStorage.setItem('user', JSON.stringify(data.user));
-                    // Переходим на главную
                     window.location.href = '/';
                 } else {
                     errorMsg.style.display = 'block';
@@ -59,7 +56,6 @@
         };
     </script>
     <script>
-        // Функция для определения мобильного устройства (аналог того, что в Python)
         function isMobileDevice() {
             return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
         }
@@ -80,14 +76,11 @@
                 const data = await response.json();
 
                 if (response.ok) {
-                    // ПРОВЕРКА РОЛИ ДЛЯ МОБИЛЬНЫХ
                     if (isMobileDevice() && data.user.role === 'admin') {
                         errorMsg.innerText = "Вход для администраторов разрешен только с ПК";
                         errorMsg.style.display = 'block';
-                        return; // Прерываем вход
+                        return;
                     }
-
-                    // Если всё ок — сохраняем и входим
                     localStorage.setItem('user', JSON.stringify(data.user));
                     window.location.href = '/';
                 } else {
@@ -100,7 +93,6 @@
         };
     </script>
     <script>
-    // Инициализация иконок (вызывать после каждой отрисовки таблицы или загрузки страницы)
     function initIcons() {
         lucide.createIcons();
     }
