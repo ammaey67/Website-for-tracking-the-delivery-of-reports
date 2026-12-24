@@ -4,19 +4,14 @@ let uniqueDepartments = [];
 
 let currentUser = JSON.parse(localStorage.getItem('user'));
 if (!currentUser && !window.location.pathname.includes('login')) {
-    // Если не залогинен - можно редиректить или показывать окно входа
-    // Для простоты пока просто вызовем функцию логина
 }
 
-// Проверка авторизации при загрузке страницы
 function checkAuth() {
     const user = localStorage.getItem('user');
     if (!user) {
-        // Если данных о пользователе нет, отправляем на страницу логина
         window.location.href = '/login';
     } else {
         const userData = JSON.parse(user);
-        // Отображаем имя пользователя в сайдбаре
         const nameEl = document.getElementById('current-user-name');
         const roleEl = document.getElementById('current-user-role');
         if (nameEl) nameEl.textContent = userData.full_name;
@@ -24,28 +19,20 @@ function checkAuth() {
     }
 }
 
-// Функция выхода
 function logout() {
     if (confirm('Вы уверены, что хотите выйти?')) {
-        localStorage.removeItem('user'); // Удаляем данные пользователя
-        window.location.href = '/login'; // Переходим на страницу входа
+        localStorage.removeItem('user'); 
+        window.location.href = '/login'; 
     }
 }
 
-// Вызываем проверку сразу
 checkAuth();
 
-// ========================
-// ИНИЦИАЛИЗАЦИЯ
-// ========================
-
 document.addEventListener('DOMContentLoaded', function() {
-    console.log("🚀 Запуск системы...");
+    console.log("Запуск системы...");
 
-    // 1. Проверяем авторизацию (если у вас есть функция checkAuth)
     if (typeof checkAuth === 'function') checkAuth();
 
-    // 2. Инициализируем данные
     loadDevices('pc');
     loadDevices('monitor');
     loadDevices('printer');
@@ -53,11 +40,8 @@ document.addEventListener('DOMContentLoaded', function() {
     updateClock();
     setInterval(updateClock, 1000);
 
-    // 3. ГЛОБАЛЬНЫЙ ОБРАБОТЧИК КЛИКОВ
-    // Мы ловим клики на всем документе и смотрим, на какую кнопку нажали
     document.addEventListener('click', function(e) {
         
-        // Кнопка QR-кода
         const qrBtn = e.target.closest('.qr-btn');
         if (qrBtn) {
             e.preventDefault();
@@ -66,16 +50,12 @@ document.addEventListener('DOMContentLoaded', function() {
             const sd = qrBtn.dataset.sd;
             const name = qrBtn.dataset.name;
             generateAndShowQR(type, id, sd, name);
-            return; // Прерываем поиск дальше
+            return;
         }
     });
 
     console.log("Все слушатели событий запущены");
 });
-
-// ========================
-// УТИЛИТЫ
-// ========================
 
 function updateClock() {
     const now = new Date();
@@ -96,7 +76,6 @@ function showToast(message, type = 'success') {
 function switchTab(tabId) {
     console.log("Переключение на:", tabId);
 
-    // 1. Скрываем все секции
     document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
 
@@ -105,21 +84,18 @@ function switchTab(tabId) {
         filterPanel.style.setProperty("display", "none", "important");
     }
 
-    // 2. Показываем нужную
     const section = document.getElementById(tabId);
     if (section) section.classList.add('active'); 
     else {
-        // ЭТО ТА САМАЯ ОШИБКА, КОТОРУЮ ВЫ ВИДИТЕ
         console.error("Секция не найдена по ID:", tabId); 
         return; 
     }
 
-    // 3. Подсвечиваем кнопку в меню
     const nav = document.querySelector(`[data-tab="${tabId}"]`);
     if (nav) nav.classList.add('active');
 
     if (tabId === 'personnel') {
-        loadPersonnel(); //
+        loadPersonnel();
     }
     if (tabId === 'qrcodes') {
         loadQRCodes();
@@ -129,8 +105,6 @@ function switchTab(tabId) {
     }
 }
 
-// ЕДИНАЯ ФУНКЦИЯ ЗАГРУЗКИ ИСТОРИИ
-// ЕДИНАЯ И ИСПРАВЛЕННАЯ ФУНКЦИЯ ГЛОБАЛЬНОЙ ИСТОРИИ
 async function loadGlobalHistory() {
     const tbody = document.getElementById('global-history-body');
     const counter = document.getElementById('history-total-count');
@@ -138,13 +112,10 @@ async function loadGlobalHistory() {
     if (!tbody) return;
     if (counter) counter.innerText = "...";
 
-    // 1. Собираем значения фильтров
     const dateStart = document.getElementById('hist-date-start')?.value || "";
     const dateEnd = document.getElementById('hist-date-end')?.value || "";
-    // Проверяем категорию (пробуем оба варианта переменной, которые у вас могли быть)
     const category = window.currentHistoryCategory || (window.histFilter ? window.histFilter.category : 'all');
 
-    // 2. Формируем URL
     let url = `/api/admin/global-history?category=${category}`;
     if (dateStart) url += `&start_date=${dateStart}`;
     if (dateEnd) url += `&end_date=${dateEnd}`;
@@ -159,12 +130,10 @@ async function loadGlobalHistory() {
             return;
         }
 
-        // 3. Отрисовка таблицы (7 колонок)
         tbody.innerHTML = surveys.map(s => {
             const isMatch = s.assigned_name === s.performer_name;
             const date = (s.end_time || s.start_time) ? new Date(s.end_time || s.start_time).toLocaleString('ru-RU') : '-';
             
-            // Подготовка данных для кнопки "Глаз"
             const reportData = JSON.stringify(s).replace(/"/g, '&quot;');
 
             return `
@@ -200,47 +169,37 @@ async function loadGlobalHistory() {
     }
 }
 
-// Переменная для хранения текущей выбранной категории (по умолчанию 'all')
 window.currentHistoryCategory = 'all';
 
-// Функция, которая срабатывает при нажатии на кнопки категорий
 function setHistoryCategory(category, btnElement) {
     console.log("Выбрана категория истории:", category);
     
-    // 1. Сохраняем выбор в глобальную переменную
     window.currentHistoryCategory = category;
 
-    // 2. Визуальное переключение кнопок (подсветка)
-    // Находим все кнопки в той же группе, что и нажатая
     const buttons = btnElement.parentElement.querySelectorAll('button');
     buttons.forEach(btn => {
         btn.classList.remove('active');
-        btn.style.background = "transparent"; // Сбрасываем фон
+        btn.style.background = "transparent";
         btn.style.color = "var(--text-secondary)";
     });
 
-    // Подсвечиваем нажатую кнопку
     btnElement.classList.add('active');
     btnElement.style.background = "white"; 
     btnElement.style.color = "var(--primary)";
     btnElement.style.boxShadow = "var(--shadow-sm)";
 
-    // 3. Перезагружаем историю с учетом нового фильтра
     loadGlobalHistory();
 }
 
-// Функции-помощники для кнопок
 window.currentHistoryCategory = 'all';
 function setHistoryCategory(cat, btn) {
     window.currentHistoryCategory = cat;
-    // Сброс стилей кнопок
     btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     loadGlobalHistory();
 }
 
 function viewFullReport(report) {
-    // Заполняем поля в модалке детальной информации
     document.getElementById('det-device').innerText = `ТО: ${report.device_name} (SD: ${report.sd_number})`;
     document.getElementById('det-tech').innerText = report.performer_name || 'Неизвестно';
     document.getElementById('det-site').innerText = report.site_name || '-';
@@ -253,18 +212,13 @@ function viewFullReport(report) {
         conc.style.color = report.conclusion === 'Исправен' ? '#10b981' : '#ef4444';
     }
 
-    // Открываем модалку (убедитесь, что у вас есть HTML модалки reportDetailModal)
     openModal('reportDetailModal');
 }
 
-// Простая функция для просмотра деталей (можно сделать модалку)
 function viewReport(id) {
     alert("Детальный просмотр отчета ID: " + id + "\n(Здесь можно открыть модалку с текстом работ)");
 }
 
-// ========================
-// ФИЛЬТРЫ
-// ========================
 
 function toggleFilters(type) {
     const block = document.getElementById(`filters-${type}`);
@@ -321,7 +275,6 @@ function resetHistoryFilters() {
 }
 
 
-// Основная функция для связи с сервером
 async function apiCall(url, method = 'GET', data = null) {
     try {
         const options = {
@@ -331,16 +284,16 @@ async function apiCall(url, method = 'GET', data = null) {
         if (data) options.body = JSON.stringify(data);
         
         const res = await fetch(url, options);
-        const result = await res.json(); // Читаем ответ
+        const result = await res.json();
         
         if (!res.ok) {
-            console.error("❌ Ответ сервера с ошибкой:", result);
+            console.error("Ответ сервера с ошибкой:", result);
             throw new Error(result.error || `Ошибка ${res.status}`);
         }
         return result;
     } catch (err) {
         console.error("Ошибка API:", err);
-        throw err; // Пробрасываем дальше, чтобы saveDevice знал
+        throw err;
     }
 }
 
@@ -401,9 +354,6 @@ async function filterTable(type) {
     tbody.innerHTML = devices.map((d, i) => createTableRow(d, 'pc', i)).join('');
 }
 
-// ========================
-// ЗАГРУЗКА И ОТОБРАЖЕНИЕ
-// ========================
 
 async function loadDevices(type) {
     const devices = await apiCall(`/api/${type}s`);
@@ -417,12 +367,10 @@ async function loadDevices(type) {
         return;
     }
     
-    // Используем .map с индексом (i)
     tbody.innerHTML = devices.map((device, i) => createTableRow(device, type, i)).join('');
 }
 
 function createTableRow(device, type, index = 0) {
-    // Рассчитываем задержку: каждая следующая строка появляется на 0.05с позже
     const delay = index * 0.05;
     
     let row = `
@@ -460,32 +408,21 @@ function createTableRow(device, type, index = 0) {
     return row;
 }
 
-// ФУНКЦИЯ ПРОВЕДЕНИЯ ТО С ПК
 function openSurveyModal(deviceId, deviceName, sdNumber) {
-    // Сохраняем данные во временный объект (как в мобилке)
     currentComponent = {
         device_id: deviceId,
         name: deviceName,
         sd_number: sdNumber
     };
-    
-    // Здесь можно открыть модалку, которая визуально копирует мобильную форму
-    // Или просто перенаправить на страницу формы.
     alert(`Открываем форму ТО для ${deviceName}`);
-    // Реализация: создать модалку с id="surveyPCModal" и полями из mobile.html
 }
 
-// ВЫГРУЗКА
 async function exportEverything() {
     const res = await apiCall('/api/export/all', 'POST');
     if (res.status === 'success') {
         showToast(`Данные выгружены в папку: ${res.folder}`);
     }
 }
-
-// ========================
-// QR КОДЫ
-// ========================
 
 let currentQRUrl = null;
 
@@ -502,7 +439,6 @@ async function generateAndShowQR(type, id, sd, name) {
 
         if (result.status === 'success') {
             const qrImage = document.getElementById('qrImage');
-            // Очищаем и вставляем новое содержимое
             qrImage.innerHTML = `
                 <div style="text-align: center;">
                     <h4 style="margin-bottom:10px;">${name}</h4>
@@ -511,10 +447,9 @@ async function generateAndShowQR(type, id, sd, name) {
                 </div>
             `;
             
-            openModal('qrModal'); // Открываем окно
+            openModal('qrModal');
             showToast('QR код успешно создан', 'success');
             
-            // Если открыта вкладка "QR коды", обновляем её список
             if (typeof loadQRCodes === 'function') loadQRCodes();
         }
     } catch (err) {
@@ -550,7 +485,6 @@ async function loadQRCodes() {
             const createdAt = qr.created_at ? new Date(qr.created_at).toLocaleString('ru-RU') : '-';
             const filePath = qr.file_path || '';
             
-            // Логика для картинки: если это base64, то используем его как src, иначе путь
             const imgSource = filePath; 
             
             const typeIcon = deviceType === 'pc' ? '<i data-lucide="monitor"></i> ПК' : 
@@ -636,9 +570,7 @@ async function loadQREmployee(qrId) {
     }
 }
 
-// Функция открытия модалки назначения
 async function openEmployeeModal(qrId) {
-    // 1. Создаем или находим модалку
     let modal = document.getElementById('employee-assign-modal');
     if (!modal) {
         modal = document.createElement('div');
@@ -647,13 +579,10 @@ async function openEmployeeModal(qrId) {
         document.body.appendChild(modal);
     }
 
-    // 2. Сразу загружаем список сотрудников
     const employees = await apiCall('/api/admin/employees');
-    // Сохраняем глобально для фильтрации
     window.tempEmployees = employees; 
     window.currentAssignQrId = qrId;
 
-    // 3. Рисуем содержимое
     modal.innerHTML = `
         <div class="modal-box">
             <div class="modal-header">
@@ -682,17 +611,14 @@ function filterEmployeeList() {
     const query = document.getElementById('emp-search').value.toLowerCase();
     const container = document.getElementById('emp-list-container');
     
-    // Фильтруем массив, который мы сохранили при открытии
     const filtered = window.tempEmployees.filter(emp => 
         emp.full_name.toLowerCase().includes(query) || 
         (emp.department && emp.department.toLowerCase().includes(query))
     );
     
-    // Перерисовываем только список
     container.innerHTML = renderEmployeeItems(filtered);
 }
 
-// Вспомогательная функция для отрисовки строк списка
 function renderEmployeeItems(list) {
     if (list.length === 0) return '<p class="text-center" style="padding:20px;">Сотрудники не найдены</p>';
     
@@ -743,8 +669,8 @@ async function assignEmployeeToQR(qrId, employeeId, employeeName) {
 
         if (res.status === 'success') {
             showToast('Назначено!', 'success');
-            closeModal('employee-assign-modal'); // Убедитесь, что ID модалки совпадает!
-            loadQRCodes(); // Обновить карточки на странице
+            closeModal('employee-assign-modal'); 
+            loadQRCodes();
         }
         else {
             showToast('Ошибка при назначении', 'error');
@@ -832,7 +758,6 @@ function printQR() {
     });
 }
 
-// Функция загрузки персонала
 async function loadPersonnel() {
     console.log("Вызов loadPersonnel: начало...");
     
@@ -845,13 +770,11 @@ async function loadPersonnel() {
     }
 
     try {
-        // Запрашиваем данные у сервера
         const employees = await apiCall('/api/admin/employees');
         const users = await apiCall('/api/admin/users');
 
         console.log("📦 Данные персонала получены:", { emps: employees.length, users: users.length });
 
-        // 1. Отрисовка Сотрудников (Левая таблица)
         if (employees.length === 0) {
             empTable.innerHTML = '<tr><td colspan="2" style="text-align:center">Нет сотрудников</td></tr>';
         } else {
@@ -863,7 +786,6 @@ async function loadPersonnel() {
             `).join('');
         }
 
-        // 2. Отрисовка Аккаунтов (Правая таблица)
         if (users.length === 0) {
             userTable.innerHTML = '<tr><td colspan="3" style="text-align:center">Нет аккаунтов</td></tr>';
         } else {
@@ -883,7 +805,6 @@ async function loadPersonnel() {
             `).join('');
         }
 
-        // Сохраняем список сотрудников глобально для поиска в модалке
         window.allEmployees = employees;
 
     } catch (err) {
@@ -893,21 +814,17 @@ async function loadPersonnel() {
 }
 
 
-// Функция открытия модалки добавления сотрудника
 async function openAddEmployee() {
     const modal = document.getElementById('addEmployeeModal');
     const deptListContainer = document.getElementById('dept_dropdown_list');
     
-    // Очищаем поля
     document.getElementById('emp_full_name').value = '';
     document.getElementById('emp_dept_input').value = '';
 
     try {
-        // Получаем всех сотрудников, чтобы вытащить список существующих отделов
         const response = await fetch('/api/admin/employees');
         const employees = await response.json();
         
-        // Формируем список уникальных отделов
         uniqueDepartments = [...new Set(employees.map(e => e.department).filter(d => d))];
         
         renderDeptItems(uniqueDepartments);
@@ -917,7 +834,6 @@ async function openAddEmployee() {
     }
 }
 
-// Отрисовка отделов в выпадающем списке
 function renderDeptItems(list) {
     const container = document.getElementById('dept_dropdown_list');
     container.innerHTML = list.map(dept => `
@@ -927,32 +843,27 @@ function renderDeptItems(list) {
     `).join('');
 }
 
-// Показать список отделов
 function showDeptDropdown() {
     document.getElementById('dept_dropdown_list').classList.add('show');
 }
 
-// Фильтрация отделов при вводе
 function filterDeptDropdown() {
     const val = document.getElementById('emp_dept_input').value.toLowerCase();
     const filtered = uniqueDepartments.filter(d => d.toLowerCase().includes(val));
     renderDeptItems(filtered);
 }
 
-// Выбор отдела из списка
 function selectDept(name) {
     document.getElementById('emp_dept_input').value = name;
     document.getElementById('dept_dropdown_list').classList.remove('show');
 }
 
 async function loadStats() {
-    // Получаем расширенную историю всех ТО
-    const response = await fetch('/api/admin/all-surveys'); // Нужно создать этот эндпоинт
+    const response = await fetch('/api/admin/all-surveys'); 
     const surveys = await response.json();
     
     const tbody = document.getElementById('stats-body');
     tbody.innerHTML = surveys.map(s => {
-        // Проверяем, совпадает ли назначенный с исполнителем
         const isMatch = s.assigned_name === s.performer_name;
         const assignedDisplay = s.assigned_name 
             ? s.assigned_name 
@@ -977,14 +888,13 @@ async function loadStats() {
 
 
 
-// СОХРАНЕНИЕ СОТРУДНИКА
 async function saveEmployee(e) {
     e.preventDefault();
     
     const submitBtn = e.target.querySelector('button[type="submit"]');
-    if (submitBtn.disabled) return; // Если уже нажато - ничего не делаем
+    if (submitBtn.disabled) return;
 
-    submitBtn.disabled = true; // Блокируем кнопку
+    submitBtn.disabled = true; 
     submitBtn.innerText = 'Сохранение...';
 
     const data = {
@@ -1007,7 +917,7 @@ async function saveEmployee(e) {
     } catch (err) {
         showToast('Ошибка при сохранении', 'error');
     } finally {
-        submitBtn.disabled = false; // Разблокируем обратно
+        submitBtn.disabled = false; 
         submitBtn.innerText = 'Сохранить сотрудника';
     }
 }
@@ -1015,7 +925,6 @@ async function saveEmployee(e) {
 async function saveSurvey(e) {
     e.preventDefault();
     
-    // 1. Проверяем авторизацию
     const user = JSON.parse(localStorage.getItem('user'));
     if (!user) {
         alert("Ошибка: вы не авторизованы!");
@@ -1023,13 +932,11 @@ async function saveSurvey(e) {
         return;
     }
 
-    // 2. Проверяем выбрано ли устройство
     if (!selectedDevice || !selectedDevice.id) {
         alert("Ошибка: устройство не выбрано!");
         return;
     }
 
-    // 3. Формируем объект данных
     const data = {
         component_id: selectedDevice.id,
         device_type: selectedDevice.type,
@@ -1055,7 +962,6 @@ async function saveSurvey(e) {
             closeModal('surveyModal');
             e.target.reset(); 
             
-            // Обновляем историю, если функция существует
             if (typeof loadHistory === 'function') {
                 loadHistory();
             }
@@ -1067,12 +973,10 @@ async function saveSurvey(e) {
         alert('Не удалось отправить отчет. Проверьте соединение.');
     }
 }
-// Открытие модалки и загрузка данных
 async function openAddUser() {
     const modal = document.getElementById('addUserModal');
     const listContainer = document.getElementById('emp_dropdown_list');
     
-    // Очищаем предыдущий выбор
     document.getElementById('emp_search_input').value = '';
     document.getElementById('u_employee_id').value = '';
 
@@ -1087,7 +991,6 @@ async function openAddUser() {
     }
 }
 
-// Отрисовка элементов в списке
 function renderEmpItems(list) {
     const listContainer = document.getElementById('emp_dropdown_list');
     listContainer.innerHTML = list.map(emp => `
@@ -1097,21 +1000,18 @@ function renderEmpItems(list) {
     `).join('');
 }
 
-// Выбор сотрудника
 function selectEmployee(id, name) {
     document.getElementById('u_employee_id').value = id;
     document.getElementById('emp_search_input').value = name;
     document.getElementById('emp_dropdown_list').classList.remove('show');
 }
 
-// Закрытие списка при клике вне его
 document.addEventListener('click', (e) => {
     if (!e.target.closest('.searchable-select')) {
         document.getElementById('emp_dropdown_list').classList.remove('show');
     }
 });
 
-// Фильтрация при вводе
 function filterEmpDropdown() {
     const input = document.getElementById('emp_search_input');
     const filter = input.value.toLowerCase();
@@ -1121,7 +1021,6 @@ function filterEmpDropdown() {
     renderEmpItems(filtered);
 }
 
-// Показать список
 function showEmpDropdown() {
     document.getElementById('emp_dropdown_list').classList.add('show');
 }
@@ -1133,7 +1032,6 @@ function closeModal(id) {
     }
 }
 
-// 1. ФУНКЦИЯ ПОИСКА СОТРУДНИКОВ (Локальная)
 function filterEmployees() {
     const val = document.getElementById('search-employee-input').value.toLowerCase();
     const rows = document.querySelectorAll('#employees-table tr');
@@ -1145,7 +1043,6 @@ function filterEmployees() {
 }
 
 
-// 3. ОТКРЫТИЕ МОДАЛКИ ПРИВЯЗКИ
 function openAssignModal(userId, username) {
     document.getElementById('assign_user_id').value = userId;
     document.getElementById('assign-title').innerText = `Привязать к аккаунту: ${username}`;
@@ -1157,7 +1054,6 @@ function openAssignModal(userId, username) {
     document.getElementById('assignUserModal').classList.add('show');
 }
 
-// 4. СОХРАНЕНИЕ ПРИВЯЗКИ
 async function saveUserLink() {
     const userId = document.getElementById('assign_user_id').value;
     const empId = document.getElementById('assign_employee_id').value;
@@ -1172,12 +1068,11 @@ async function saveUserLink() {
 
     if (res.status === 'success') {
         closeModal('assignUserModal');
-        loadPersonnel(); // Обновляем таблицы
+        loadPersonnel();
         showToast("Сотрудник успешно привязан");
     }
 }
 
-// Обновленная функция сохранения
 async function saveUser(e) {
     e.preventDefault();
     const empId = document.getElementById('u_employee_id').value;
@@ -1202,9 +1097,6 @@ async function saveUser(e) {
     }
 }
 
-// ========================
-// ДОБАВИТЬ/РЕДАКТИРОВАТЬ
-// ========================
 
 function openAddModal(type) {
     document.getElementById('modal-title').textContent = `Добавить ${getTypeLabel(type)}`;
@@ -1287,7 +1179,6 @@ async function saveDevice(e) {
     const type = document.getElementById('deviceType').value;
     const id = document.getElementById('deviceId').value;
     
-    // Собираем данные
     const data = {
         sd_number: document.getElementById('sd_number').value,
         inventory_number: document.getElementById('inventory_number').value,
@@ -1311,7 +1202,7 @@ async function saveDevice(e) {
         if (result && result.status === 'success') {
             showToast('Сохранено!', 'success');
             closeModal('addEditModal');
-            loadDevices(type); // Перезагружаем список
+            loadDevices(type);
         } else {
             showToast('Ошибка: ' + (result.error || 'Неизвестная ошибка'), 'error');
         }
@@ -1332,10 +1223,6 @@ async function deleteDevice(type, id) {
         showToast('Ошибка: ' + result.error, 'error');
     }
 }
-
-// ========================
-// ВЫДЕЛЕНИЕ СТРОК
-// ========================
 
 function selectAllRows(checkbox, type) {
     const checkboxes = document.querySelectorAll(`#tbody-${type}s .row-checkbox`);
